@@ -160,6 +160,7 @@
 /* Réglages : une étiquette longue (« Afficher » et le nom du compagnon) passe à la ligne, l'interrupteur reste à côté. */
 .setting-row .setting-label { min-width: 0; overflow-wrap: anywhere; }
 .setting, .settings-section, .field, .select { min-width: 0; }
+.settings-section { scroll-margin-top: 12px; }
 .breath-word.fresh { animation: breath-word .8s ease; }
 @keyframes breath-word { from { opacity: 0; } to { opacity: 1; } }
 

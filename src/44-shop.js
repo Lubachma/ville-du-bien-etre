@@ -21,19 +21,23 @@ function openShop() {
     // Raccourcis vers les rubriques, sur une ligne qui défile (collée en haut de la feuille).
     const nav = h('div', { class: 'chips shop-nav', role: 'navigation', 'aria-label': t('shop.nav') });
     const chips = new Map(), sections = [];
-    const markCurrent = (active, reveal = false) => {
-      for (const [k, btn] of chips) {
-        if (k === active) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
-      }
-      if (!reveal) return;
-      const cur = chips.get(active);
-      if (!cur) return;
-      const pad = 5, left = cur.offsetLeft - pad, right = cur.offsetLeft + cur.offsetWidth + pad;
+    let currentGroup = '';
+    const revealChip = el => {
+      if (!el) return;
+      const pad = 5, left = el.offsetLeft - pad, right = el.offsetLeft + el.offsetWidth + pad;
       if (left < nav.scrollLeft) nav.scrollLeft = Math.max(0, left);
       else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth;
     };
+    const markCurrent = (active, reveal = false) => {
+      const changed = active !== currentGroup;
+      currentGroup = active;
+      for (const [k, btn] of chips) {
+        if (k === active) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
+      }
+      if (reveal && changed && !nav.contains(document.activeElement)) revealChip(chips.get(active));
+    };
     for (const gk of GROUPS) {
-      const btn = h('button', { class: 'chip', type: 'button', onclick: () => {
+      const btn = h('button', { class: 'chip', type: 'button', onfocus: () => revealChip(btn), onclick: () => {
         spyLockUntil = performance.now() + (reducedMotion() ? 100 : 500);
         markCurrent(gk);
         const sec = $('#shop-' + gk);
