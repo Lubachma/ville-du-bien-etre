@@ -26,7 +26,7 @@ test('tous les dictionnaires ont les mêmes clés', () => {
 test('chaque clé utilisée existe dans les deux langues', () => {
   const { DICT } = app();
   const used = new Set();
-  for (const file of fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.js') && !DICTIONARIES.includes(f))) {
+  for (const file of fs.readdirSync(path.join(root, 'src')).filter(f => !f.startsWith('.') && f.endsWith('.js') && !DICTIONARIES.includes(f))) {
     for (const m of fs.readFileSync(path.join(root, 'src', file), 'utf8').matchAll(/\b(?:t|tParts|ex)\(\s*'([^']+)'\s*[,)]/g)) used.add(m[1]);
   }
   for (const m of fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/data-i18n(?:-(?:aria-label|aria-roledescription|placeholder|title))?="([^"]+)"/g)) used.add(m[1]);
@@ -108,7 +108,7 @@ test('noms dynamiques présents', () => {
     for (const c of a.CAT_ORDER) for (const key of ['cat.' + c, 'cat.' + c + '.of', 'cat.' + c + '.hint']) assert.ok(key in dict, lang + ' ' + key);
     assert.ok('group.decor' in dict && 'group.prestige' in dict, lang + ' groupes');
   }
-  for (const file of fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.js'))) {
+  for (const file of fs.readdirSync(path.join(root, 'src')).filter(f => !f.startsWith('.') && f.endsWith('.js'))) {
     assert.equal(fs.readFileSync(path.join(root, 'src', file), 'utf8').match(/(ITEMS|CATS)\[[^\]]+\]\.(name|de|hint)/g), null, file);
   }
   assert.deepEqual(Object.keys(a.ITEMS).filter(k => 'name' in a.ITEMS[k]), []);
@@ -171,7 +171,7 @@ function looksLikeText(s) {
 }
 
 test('tous les fichiers source sont traduits', () => {
-  const sources = fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.js') && !DICTIONARIES.includes(f));
+  const sources = fs.readdirSync(path.join(root, 'src')).filter(f => !f.startsWith('.') && f.endsWith('.js') && !DICTIONARIES.includes(f));
   assert.deepEqual([...CLEAN_FILES].sort(), sources.sort());
 });
 

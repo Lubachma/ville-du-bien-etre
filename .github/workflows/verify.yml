@@ -2,7 +2,7 @@ name: Vérifier
 
 # Les tests tournent à chaque push et à chaque pull request.
 # Les deux navigateurs (Chromium et WebKit, le moteur de Safari) passent chacun dans leur tâche, après les tests rapides.
-# La publication reste manuelle : voir pages.yml.
+# La publication sur GitHub Pages suit sur main : voir pages.yml.
 on: [push, pull_request]
 
 permissions:

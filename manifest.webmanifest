@@ -35,6 +35,47 @@
       "purpose": "maskable"
     }
   ],
+  "shortcuts": [
+    {
+      "name": "Lancer une activité",
+      "short_name": "Activités",
+      "description": "Choisis une activité et lance le chrono",
+      "url": "./?tab=activites",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Tirage au sort",
+      "short_name": "Tirage",
+      "description": "Laisse le hasard choisir ta prochaine activité",
+      "url": "./?tab=tirage",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Journal",
+      "short_name": "Journal",
+      "description": "Suivi des minutes, domaines et carnet",
+      "url": "./?tab=journal",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
   "screenshots": [
     {
       "src": "apercu/ecran-ville.png",

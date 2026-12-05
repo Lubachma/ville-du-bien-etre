@@ -380,6 +380,7 @@ function showRun(a) {
   $('#strictBtn').hidden = a.mode === 'free';   // bloquer le téléphone n'a de sens qu'en concentration
   if (typeof renderAmbienceButton === 'function') renderAmbienceButton();
   if (typeof renderSessionCompanion === 'function') renderSessionCompanion(a);
+  if ($('#abandonBtn') && $('#abandonBtn').resetTwoStep) $('#abandonBtn').resetTwoStep();
   $('#sessAlert').hidden = true;
   $('#ringFill').style.strokeDasharray = String(RING);
   $('#sessRun').hidden = false;
@@ -509,6 +510,7 @@ function endRun() {
   if (typeof Ambience !== 'undefined') Ambience.stop();
   if (typeof closeAmbienceSheet === 'function') closeAmbienceSheet();
   if (typeof stopSessionCompanion === 'function') { stopSessionCompanion(); stopBreathing(); }
+  if ($('#abandonBtn') && $('#abandonBtn').resetTwoStep) $('#abandonBtn').resetTwoStep();
   Chime.rest(3000);
   run = null;
   return r;

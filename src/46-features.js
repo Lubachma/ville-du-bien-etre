@@ -150,7 +150,7 @@ function openRoutineEditor(id) {
     const name = h('input', { class: 'input', id: 'routineName', maxlength: '40', value: current ? current.name : '', required: true, placeholder: t('routine.namePlaceholder') });
     const choices = h('select', { class: 'select', id: 'routineActivity', 'aria-label': t('routine.activityToAdd') }, S.activities.filter(a => !a.repeat || a.repeat === 'always').map(a => h('option', { value: a.id }, displayName(a.name) + ' · ' + a.min + NB + 'min')));
     const steps = h('ol', { class: 'routine-steps', 'aria-label': t('routine.stepsLabel') });
-    const error = h('p', { class: 'note', role: 'status' });
+    const error = h('p', { class: 'note warn-text', role: 'status', hidden: true });
     const add = h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => {
       const chosen = S.activities.find(a => a.id === choices.value && (!a.repeat || a.repeat === 'always'));
       if (selected.length >= 6 || !chosen) return;
@@ -173,18 +173,20 @@ function openRoutineEditor(id) {
       add.disabled = selected.length >= 6 || !S.activities.some(a => !a.repeat || a.repeat === 'always');
       total.textContent = frTypo(t('routine.total', { n: selected.length, time: fmtMin(selected.reduce((sum, key) => sum + ((S.activities.find(a => a.id === key) || {}).min || 0), 0)) }));
       error.textContent = '';
+      error.hidden = true;
     }
+    const fail = msg => { error.textContent = frTypo(msg); error.hidden = false; announce(msg); };
     body.append(h('form', { class: 'add-form', onsubmit: e => {
       e.preventDefault();
       const title = name.value.trim().slice(0, 40);
       if (!title) { rejectBlank(name); return; }
-      if (selected.length < 2 || selected.length > 6) { error.textContent = t('routine.errorCount'); return; }
-      if (selected.some(key => !S.activities.some(a => a.id === key && (!a.repeat || a.repeat === 'always')))) { error.textContent = t('routine.errorInvalid'); return; }
+      if (selected.length < 2 || selected.length > 6) { fail(t('routine.errorCount')); return; }
+      if (selected.some(key => !S.activities.some(a => a.id === key && (!a.repeat || a.repeat === 'always')))) { fail(t('routine.errorInvalid')); return; }
       S.routines = S.routines || [];
       const existing = id && S.routines.find(r => r.id === id);
       if (id && !existing) { toast(t('routine.deletedElsewhere')); closeSheet(); return; }
       if (existing) { existing.name = title; existing.activityIds = [...selected]; }
-      else { if (S.routines.length >= 20) { error.textContent = t('routine.errorLimit', { max: 20 }); return; } S.routines.push({ id: uid(), name: title, activityIds: [...selected] }); }
+      else { if (S.routines.length >= 20) { fail(t('routine.errorLimit', { max: 20 })); return; } S.routines.push({ id: uid(), name: title, activityIds: [...selected] }); }
       closeSheet(); commit(); toast(t('routine.saved'));
     } }, h('div', { class: 'field' }, h('label', { for: 'routineName' }, t('act.name')), name),
       h('div', { class: 'field' }, h('label', { for: 'routineActivity' }, t('routine.addStep')), h('div', { class: 'routine-add' }, choices, add)),
@@ -306,7 +308,10 @@ async function cityImageCanvas() {
   return out;
 }
 // « Enregistrer une image de ma ville » : par le partage de l'iPhone s'il accepte les fichiers, sinon par un téléchargement.
+let exportingCityImage = false;
 async function exportCityImage() {
+  if (exportingCityImage) return;
+  exportingCityImage = true;
   try {
     const out = await cityImageCanvas(), blob = await new Promise(resolve => out.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('toBlob');
@@ -318,4 +323,5 @@ async function exportCityImage() {
     const url = URL.createObjectURL(blob), link = h('a', { href: url, download: filename, hidden: true });
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); toast(t('png.downloaded'));
   } catch (e) { toast(t('png.failed')); }
+  finally { exportingCityImage = false; }
 }

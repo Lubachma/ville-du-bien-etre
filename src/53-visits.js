@@ -27,8 +27,9 @@ function claimVisitGift(day) {
 function openVisitor() {
   const amb = ambientAt(), v = amb.visitor;
   if (!v) return;
+  const alreadyMet = !!(S.visits[v.id] && S.visits[v.id].last === amb.day);
   const { first } = meetVisitor(v.id, amb.day), name = t('visitor.' + v.id + '.name'), fresh = first ? progressNow() : null;
-  commit({ silent: true });
+  if (!alreadyMet) commit({ silent: true });
   openSheet(name, body => {
     const cv = h('canvas', { 'aria-hidden': 'true', style: 'width:96px;height:96px' });
     City.visitorThumb(cv, v.id, 96);

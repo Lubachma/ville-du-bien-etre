@@ -1,24 +1,67 @@
+// Un élément que l'on peut poser ou faire avancer tout de suite (débloqué et dans le solde).
+function shopItemReady(key) {
+  if (!isItem(key) || lockInfo(key)) return false;
+  if (isWonder(key)) {
+    const tile = wonderTile(key);
+    if (!tile) return priceOf(key) <= S.coins;
+    const next = wonderNext(tile);
+    return !!(next && next.ready && next.affordable);
+  }
+  return priceOf(key) <= S.coins;
+}
 function openShop() {
+  let onScroll = null, unlockSpy = null;
   openSheet(t('shop.title'), body => {
     body.append(h('p', { class: 'note' }, t('shop.intro', { coins: fmtBalance(S.coins) })));
-    // Raccourcis vers les rubriques, sur une ligne qui défile
+    const ns = nextSize(), landReady = !!(ns && EXPAND_PRICE[ns] <= S.coins);
+    const views = new Map(GROUPS.map(gk => [gk, groupView(gk)]));
+    const readyCount = GROUPS.reduce((sum, gk) => sum + views.get(gk).open.filter(shopItemReady).length, 0) + (landReady ? 1 : 0);
+    let mode = 'all', spyLockUntil = 0;
+    const filterSeg = h('div', { class: 'seg seg-2 shop-filter', role: 'radiogroup', 'aria-label': t('shop.filterLabel') });
+    // Raccourcis vers les rubriques, sur une ligne qui défile (collée en haut de la feuille).
     const nav = h('div', { class: 'chips shop-nav', role: 'navigation', 'aria-label': t('shop.nav') });
+    const chips = new Map(), sections = [];
+    const markCurrent = (active, reveal = false) => {
+      for (const [k, btn] of chips) {
+        if (k === active) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
+      }
+      if (!reveal) return;
+      const cur = chips.get(active);
+      if (!cur) return;
+      const pad = 5, left = cur.offsetLeft - pad, right = cur.offsetLeft + cur.offsetWidth + pad;
+      if (left < nav.scrollLeft) nav.scrollLeft = Math.max(0, left);
+      else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth;
+    };
     for (const gk of GROUPS) {
-      nav.append(h('button', { class: 'chip', type: 'button', onclick: () => {
+      const btn = h('button', { class: 'chip', type: 'button', onclick: () => {
+        spyLockUntil = performance.now() + (reducedMotion() ? 100 : 500);
+        markCurrent(gk);
         const sec = $('#shop-' + gk);
         if (sec) sec.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
-      } }, isCat(gk) ? catName(gk) : groupName(gk)));
+      } }, isCat(gk) ? catDot(gk) : null, isCat(gk) ? catName(gk) : groupName(gk));
+      chips.set(gk, btn);
+      nav.append(btn);
     }
-    body.append(nav);
+    markCurrent(GROUPS[0]);
+    const emptyNote = h('p', { class: 'empty-state', hidden: true }, t('shop.filterEmpty'));
+    body.append(filterSeg, nav, emptyNote);
     for (const gk of GROUPS) {
       const sec = h('section', { class: 'shop-group', id: 'shop-' + gk }, h('h3', {}, isCat(gk) ? catDot(gk) : null, isCat(gk) ? catName(gk) : groupName(gk)));
-      const view = groupView(gk);
-      for (const key of [...view.open, ...view.revealed]) sec.append(shopItem(key));
-      for (const key of view.hidden) sec.append(shopMystery(key));
+      const view = views.get(gk), items = [];
+      for (const key of [...view.open, ...view.revealed]) {
+        const el = shopItem(key), ready = shopItemReady(key);
+        items.push({ el, ready });
+        sec.append(el);
+      }
+      for (const key of view.hidden) {
+        const el = shopMystery(key);
+        items.push({ el, ready: false });
+        sec.append(el);
+      }
+      sections.push({ sec, items, hasReady: items.some(x => x.ready) });
       body.append(sec);
     }
-    const ns = nextSize();
-    const land = h('section', { class: 'shop-group' }, h('h3', {}, t('shop.land')));
+    const land = h('section', { class: 'shop-group', id: 'shop-land' }, h('h3', {}, t('shop.land')));
     if (ns) {
       const price = EXPAND_PRICE[ns];
       const short = price > S.coins;
@@ -30,7 +73,46 @@ function openShop() {
       land.append(h('p', { class: 'note' }, t('shop.maxSize', { size: S.city.size })));
     }
     body.append(land);
-  });
+    unlockSpy = () => { spyLockUntil = 0; };
+    onScroll = () => {
+      if (mode !== 'all' || performance.now() < spyLockUntil) return;
+      if (body.scrollHeight > body.clientHeight && body.scrollTop + body.clientHeight >= body.scrollHeight - 2) {
+        markCurrent(GROUPS[GROUPS.length - 1], true);
+        return;
+      }
+      const top = body.getBoundingClientRect().top + nav.offsetHeight + 16;
+      let active = GROUPS[0];
+      for (const gk of GROUPS) {
+        const sec = $('#shop-' + gk);
+        if (sec && sec.getBoundingClientRect().top <= top) active = gk;
+      }
+      markCurrent(active, true);
+    };
+    const applyFilter = next => {
+      mode = next;
+      const onlyReady = mode === 'ready';
+      $$('button', filterSeg).forEach(b => b.setAttribute('aria-checked', String(b.dataset.filter === mode)));
+      nav.hidden = onlyReady;
+      for (const { sec, items, hasReady } of sections) {
+        sec.hidden = onlyReady && !hasReady;
+        for (const { el, ready } of items) el.hidden = onlyReady && !ready;
+      }
+      land.hidden = onlyReady && !landReady;
+      emptyNote.hidden = !(onlyReady && readyCount === 0);
+      if (!onlyReady) { spyLockUntil = 0; onScroll(); }
+      announce(onlyReady && readyCount === 0 ? t('shop.filterEmpty') : onlyReady ? t('shop.filterReady', { n: readyCount }) : t('shop.filterAll'));
+    };
+    for (const [val, label] of [['all', t('shop.filterAll')], ['ready', t('shop.filterReady', { n: readyCount })]]) {
+      filterSeg.append(h('button', { type: 'button', role: 'radio', 'data-filter': val, 'aria-checked': String(val === mode), onclick: () => { if (mode !== val) applyFilter(val); } }, label));
+    }
+    body.addEventListener('scroll', onScroll, { passive: true });
+    body.addEventListener('wheel', unlockSpy, { passive: true });
+    body.addEventListener('touchstart', unlockSpy, { passive: true });
+  }, { onClose: () => {
+    const b = $('#sheetBody');
+    if (onScroll) b.removeEventListener('scroll', onScroll);
+    if (unlockSpy) { b.removeEventListener('wheel', unlockSpy); b.removeEventListener('touchstart', unlockSpy); }
+  } });
 }
 // Un élément de la boutique : débloqué (avec son bouton), ou verrouillé mais dévoilé (sa condition et sa jauge).
 function shopItem(key) {

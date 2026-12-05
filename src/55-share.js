@@ -51,10 +51,10 @@ function handleVisitHash() {
 // Fenêtre « Partager ma ville » : ce que l'ami verra, le lien (par le partage du téléphone, ou copié), puis « Visiter une
 // ville amie » : dans l'app installée sur iPhone, un lien reçu s'ouvre dans le navigateur, d'où l'on vient le coller ici.
 function openShareSheet() {
-  const unnamed = cityName() === t('city.defaultName'), link = shareLink(encodeCity());
-  commit({ silent: true });   // l'identifiant de partage vient peut-être d'être créé
+  const unnamed = cityName() === t('city.defaultName'), hadId = SHARE_ID.test(S.shareId || ''), link = shareLink(encodeCity());
+  if (!hadId) commit({ silent: true });   // l'identifiant de partage vient d'être créé
   openSheet(t('share.title'), body => {
-    const field = h('input', { id: 'shareLinkField', class: 'input', type: 'text', readonly: true, value: link, 'aria-label': t('share.link'), onfocus: e => e.target.select() });
+    const field = selectAllOnFocus(h('input', { id: 'shareLinkField', class: 'input', type: 'text', readonly: true, value: link, 'aria-label': t('share.link') }));
     const copy = () => {
       const fallback = () => { field.focus(); field.select(); toast(t('share.copyFallback')); };
       try { navigator.clipboard.writeText(link).then(() => toast(t('share.copied')), fallback); } catch (e) { fallback(); }
@@ -69,8 +69,9 @@ function openShareSheet() {
     body.append(field, h('div', { class: 'share-actions' },
       typeof navigator.share === 'function' ? h('button', { class: 'btn btn-primary', type: 'button', onclick: send }, icon('share'), t('share.send')) : null,
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: copy }, icon('copy'), t('share.copy'))),
-    h('section', { class: 'recap-part share-visit' }, h('h3', { class: 'section-title' }, t('share.visitTitle')), visitField,
-      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => openVisitFromCode(codeFromText(visitField.value)) }, t('share.visit'))));
+    h('section', { class: 'recap-part share-visit' }, h('h3', { class: 'section-title' }, t('share.visitTitle')),
+      h('form', { class: 'share-visit-form', onsubmit: e => { e.preventDefault(); openVisitFromCode(codeFromText(visitField.value)); } },
+        visitField, h('button', { class: 'btn btn-secondary', type: 'submit' }, t('share.visit')))));
   });
 }
 function bindShare() {

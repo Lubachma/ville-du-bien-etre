@@ -300,3 +300,20 @@ test('anneau : une mise à jour par seconde', async () => {
   a.context.renderTimer(true);
   assert.equal(ring.writes.strokeDashoffset - start, 3);
 });
+
+test('ambiance : éteinte aussitôt quand le son est suspendu', async () => {
+  const { a, audio } = platform({ settings: { sound: false, ambience: 'rain' } });
+  await a.beginSession({ name: 'Marche', cat: 'corps', min: 5, mode: 'free' });
+  assert.equal(a.Ambience.kind, 'rain');
+  const ctx = audio.contexts[0];
+  let stoppedWith = 'unset', disconnected = 0;
+  const graph = a.Ambience.graph, origStop = graph.stop;
+  graph.stop = when => { stoppedWith = when; return origStop(when); };
+  a.Ambience.fade.disconnect = () => { disconnected++; };
+  audio.resume = 'fail';
+  ctx.set('interrupted');
+  a.Ambience.fadeOut(1);
+  assert.equal(a.Ambience.kind, 'none');
+  assert.equal(stoppedWith, undefined, 'arrêt immédiat sans horloge audio figée');
+  assert.equal(disconnected, 1, 'sortie débranchée aussitôt');
+});

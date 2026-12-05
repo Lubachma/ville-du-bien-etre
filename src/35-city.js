@@ -280,9 +280,10 @@ const City = (() => {
   // Zoom vers z autour d'un point de l'écran, qui reste sous le doigt. En douceur avec les boutons (sauf animations réduites) : la
   // transition se dessine aussitôt, puis image après image. Sinon, pincement ou molette : la vue change aussitôt et le dessin attend
   // l'image suivante.
-  function zoomAt(z, px, py, smooth) {
+  function zoomAt(z, px, py, smooth, recenter = false) {
     const to = clamp(z, 1, 3), k = to / big.shown;
-    const pan = keepInView([px - W / 2 - (px - W / 2 - big.pan[0]) * k, py - H / 2 - (py - H / 2 - big.pan[1]) * k], to);
+    const pan = recenter || (to <= 1 && big.shown > 1 && smooth) ? [0, 0]
+      : keepInView([px - W / 2 - (px - W / 2 - big.pan[0]) * k, py - H / 2 - (py - H / 2 - big.pan[1]) * k], to);
     big.zoom = to;
     $('#cityBigIn').setAttribute('aria-disabled', String(to >= 3));
     $('#cityBigOut').setAttribute('aria-disabled', String(to <= 1));
@@ -386,12 +387,14 @@ const City = (() => {
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1);
     zoomAt(big.zoom * Math.exp(-dy * .0015), ...point(e), false);
   }, { passive: false });
-  // Au clavier, dans la vue en grand : les flèches déplacent la vue, + et − zooment.
+  // Au clavier, dans la vue en grand : les flèches déplacent la vue, + et − zooment, 0 recentre.
   $('#cityBig').addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const step = 48, moves = { ArrowUp: [0, step], ArrowDown: [0, -step], ArrowLeft: [step, 0], ArrowRight: [-step, 0] };
     if (moves[e.key]) { e.preventDefault(); panBy(...moves[e.key]); }
     else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(big.zoom * 1.5, W / 2, H / 2, true); }
     else if (e.key === '-' || e.key === '−') { e.preventDefault(); zoomAt(big.zoom / 1.5, W / 2, H / 2, true); }
+    else if (e.key === '0') { e.preventDefault(); zoomAt(1, W / 2, H / 2, true, true); }
   });
   // Un doigt glisse, deux doigts pincent ; un toucher bref ouvre le visiteur, deux touchers rapprochés zooment sur ce point.
   bigCanvas.addEventListener('pointerdown', e => {

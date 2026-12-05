@@ -82,7 +82,7 @@ function renderWeekChart() {
     hit.addEventListener('click', show);
     hit.addEventListener('pointerleave', () => bars.forEach(b => b && b.classList.remove('hot')));
   });
-  readout.textContent = max > 0 ? t('journal.chartHint') : t('journal.chartEmpty');
+  readout.textContent = frTypo(max > 0 ? t('journal.chartHint') : t('journal.chartEmpty'));
   $('#weekChart').replaceChildren(svg);
   const tbl = $('#weekTable');
   tbl.replaceChildren(h('tr', {}, h('th', { scope: 'col' }, t('journal.colDay')), h('th', { scope: 'col' }, t('journal.colMinutes'))));
@@ -111,19 +111,36 @@ function reasonText(e) {
   if (e.reason === 'closed') return t('journal.reasonClosed');
   return t('journal.reasonAbandoned');
 }
+const HISTORY_PAGE = 25;
+let historyLimit = HISTORY_PAGE, historyCity = 0;
+function resetHistoryLimit() { historyLimit = HISTORY_PAGE; }
 function renderHistory() {
-  const ul = $('#history');
+  const ul = $('#history'), oldMore = $('#historyMore');
+  if (oldMore) oldMore.remove();
+  if (historyCity !== S.createdAt) { historyCity = S.createdAt; historyLimit = HISTORY_PAGE; }
   ul.replaceChildren();
   if (!S.history.length) { ul.append(h('li', {}, h('span', { class: 'empty-state' }, t('journal.historyEmpty')))); return; }
-  for (const e of S.history.slice(0, 25)) {
+  for (const e of S.history.slice(0, historyLimit)) {
     const src = e.source === 'wishes' ? ' · ' + t('journal.srcWish') : e.source === 'chores' ? ' · ' + t('journal.srcChore') : e.source === 'routine' ? ' · ' + t('journal.srcRoutine') : '';
     const duration = e.ok ? e.min + NB + 'min' : typeof e.elapsedSec === 'number' ? t('journal.durationOf', { done: fmtEffort(e.elapsedSec / 60), min: e.min }) : t('journal.durationUnknown', { min: e.min });
+    const moodBadge = e.ok && e.mood ? h('span', { class: 'h-mood' }, icon('mood-' + e.mood), h('span', { class: 'visually-hidden' }, t('mood.' + e.mood) + ' · ')) : null;
+    const val = e.ok ? h('span', { class: 'h-val' }, '+' + fmt(e.reward)) : h('span', { class: 'h-val lost' }, icon('lost'), t('journal.interrupted'));
     ul.append(h('li', {},
       h('div', { class: 'h-main' },
         h('span', { class: 'h-title' }, catDot(e.cat), displayName(e.name)),
         h('span', { class: 'h-sub' }, whenLabel(e.at) + ' · ' + duration + src + (e.ok ? '' : ' · ' + reasonText(e)))),
-      e.ok ? h('span', { class: 'h-val' }, '+' + fmt(e.reward))
-           : h('span', { class: 'h-val lost' }, icon('lost'), t('journal.interrupted'))));
+      moodBadge ? h('span', { class: 'h-right' }, moodBadge, val) : val));
+  }
+  const rest = S.history.length - historyLimit;
+  if (rest > 0) {
+    ul.after(h('button', { id: 'historyMore', class: 'btn btn-ghost btn-sm history-more', type: 'button', 'data-focus-key': 'history:more', onclick: () => {
+      const prev = historyLimit, added = Math.min(HISTORY_PAGE, S.history.length - prev);
+      historyLimit += HISTORY_PAGE;
+      renderHistory();
+      const firstNew = ul.children[Math.min(prev, ul.children.length - 1)];
+      if (firstNew) { firstNew.tabIndex = -1; firstNew.focus({ preventScroll: true }); }
+      announce(t('journal.shownMore', { n: added }));
+    } }, t('journal.showMore', { n: Math.min(HISTORY_PAGE, rest) })));
   }
 }
 

@@ -116,6 +116,21 @@ function bindEvents() {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => City.relayout());
 }
 
+const TABS = ['ville', 'activites', 'tirage', 'journal'];
+// Raccourci PWA (?tab=activites…) : nettoie l'adresse et ouvre l'onglet demandé (sauf si une visite a priorité).
+function handleTabParam(navigate = true) {
+  if (!location.search || typeof URLSearchParams !== 'function') return false;
+  const params = new URLSearchParams(location.search);
+  const tab = params.get('tab');
+  if (!tab) return false;
+  params.delete('tab');
+  const qs = params.toString();
+  try { history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* adresse gardée */ }
+  if (!navigate || !TABS.includes(tab) || tab === currentTab) return false;
+  go(tab);
+  return true;
+}
+
 function boot(hotData) {
   // Une ville neuve reçoit ses exemples dans la langue du téléphone, puis la ville choisit.
   setLang('auto');
@@ -134,7 +149,9 @@ function boot(hotData) {
   renderAll();
   flushCarnetNote();
   // Lien de ville amie (#ville=…) : sa visite, avant tout bilan (qui attend alors la prochaine ouverture).
-  handleVisitHash();
+  const visited = handleVisitHash();
+  // Raccourci d'écran d'accueil (?tab=…) : nettoie le paramètre et ouvre l'onglet si aucune visite n'est ouverte.
+  handleTabParam(!visited);
   // Début de semaine ou de mois : son bilan, une seule fois.
   maybeOpenRitual();
   const hotRun = hotData && hotData.run;

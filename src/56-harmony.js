@@ -49,7 +49,7 @@ function renderHarmonyButton() {
   if (!btn) return;
   const n = typeof starsEarned === 'function' ? starsEarned().length : 0;
   btn.lastChild.textContent = t('harmony.button', { stars: t('harmony.starOn').repeat(n) + t('harmony.starOff').repeat(HARMONY.length - n) });
-  btn.setAttribute('aria-label', t('harmony.buttonLabel', { n }));
+  btn.setAttribute('aria-label', frTypo(t('harmony.buttonLabel', { n })));
 }
 // Fenêtre « Harmonie de ta ville » : les cinq étoiles, chacune avec sa date si elle est gagnée, sinon un conseil doux et chiffré.
 function openHarmonySheet() {

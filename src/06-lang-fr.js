@@ -142,7 +142,7 @@ DICT.fr = {
   'city.zoomIn': 'Zoomer',
   'city.zoomOut': 'Dézoomer',
   'city.bigClose': 'Fermer la vue en grand',
-  'city.bigHelp': 'Flèches pour se déplacer, + et − pour zoomer, Échap pour fermer.',
+  'city.bigHelp': 'Flèches pour se déplacer, + et − pour zoomer, 0 pour recentrer, Échap pour fermer.',
   'city.descVisitor': { one: '{name} est de passage : Entrée pour dire bonjour.', other: '{name} sont de passage : Entrée pour dire bonjour.' },
   'city.personalize': 'Personnaliser ma ville',
   'city.listTitle': 'Liste des constructions',
@@ -383,6 +383,8 @@ DICT.fr = {
   'journal.reasonClosed': 'app fermée pendant la session',
   'journal.reasonAbandoned': 'abandonnée',
   'journal.historyEmpty': 'Pas encore de session. Lance une activité pour remplir ton journal.',
+  'journal.showMore': { one: 'Afficher {n} session de plus', other: 'Afficher {n} sessions de plus' },
+  'journal.shownMore': { one: '{n} session de plus affichée.', other: '{n} sessions de plus affichées.' },
   'journal.srcWish': 'tirage (envie)',
   'journal.srcChore': 'tirage (obligation)',
   'journal.srcRoutine': 'routine',
@@ -922,6 +924,10 @@ DICT.fr = {
   'result.gift': 'Cadeau : {item}',
   // Boutique rangée
   'shop.nav': 'Rubriques',
+  'shop.filterLabel': 'Filtrer la boutique',
+  'shop.filterAll': 'Tout',
+  'shop.filterReady': 'Disponibles ({n})',
+  'shop.filterEmpty': 'Aucune construction à portée pour l’instant. Lance une activité pour gagner des pièces.',
   'shop.free': 'Offert',
   'shop.placeFree': 'Placer {item}, offert',
   // Visiteurs : nom, trois phrases du jour, indice du carnet

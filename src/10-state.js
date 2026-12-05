@@ -4,10 +4,19 @@
 function currentTz() {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }
 }
-function validTz(tz) {
-  if (typeof tz !== 'string' || !tz || tz.length > 64) return false;
-  try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch (e) { return false; }
+const tzFmtCache = new Map();
+function tzDayFormatter(tz) {
+  if (typeof tz !== 'string' || !tz || tz.length > 64) return null;
+  if (tzFmtCache.has(tz)) return tzFmtCache.get(tz);
+  let f = null;
+  try { f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (e) { f = null; }
+  if (f) {
+    if (tzFmtCache.size >= 32) tzFmtCache.delete(tzFmtCache.keys().next().value);
+    tzFmtCache.set(tz, f);
+  }
+  return f;
 }
+function validTz(tz) { return !!tzDayFormatter(tz); }
 
 function defaultState() {
   const now = Date.now();
@@ -205,7 +214,7 @@ function normalize(raw) {
   s.companionLater = validTs(raw.companionLater) ? raw.companionLater : 0;
   const ck = obj(raw.clock), tz = validTz(ck.tz) ? ck.tz : s.clock.tz;
   // Jour (AAAA-MM-JJ) d'un instant, dans le fuseau de la ville : borne du dernier jour de séance, puis jour des anciennes séances.
-  const cityDay = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const cityDay = tzDayFormatter(tz) || new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
   // Horloge : une heure hors des dates valides (validTs) vaut 0 ; au-delà, elle bloquait l'app (9e15, que JavaScript ne sait pas
   // dater) ou faisait repayer des cadeaux. Le dernier jour de séance ne dépasse pas le jour de l'heure la plus avancée, celle du
   // téléphone ou maxSeen.
@@ -1171,6 +1180,7 @@ function afterReplace({ light } = {}) {
     if (full) {
       Mode.state = null;
       Selection.id = null;
+      if (typeof cancelDrawAnim === 'function') cancelDrawAnim();
       if (!$('#sheet').hidden && !sheetKeepOnSync) closeSheet();
     }
     // Une autre ville : le message « Annuler » de l'ancienne se ferme (voir removeWithUndo).

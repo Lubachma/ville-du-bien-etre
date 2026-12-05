@@ -139,15 +139,21 @@ const Ambience = {
   fadeOut(seconds) {
     this.token++;   // une ambiance qui attendait le son n'a plus lieu d'être
     const c = Chime.ctx, graph = this.graph, fade = this.fade;
-    if (!graph || !c) return;
-    const t0 = c.currentTime;
+    if (!graph) return;
+    this.graph = null; this.fade = null; this.kind = 'none';
+    if (!c || c.state !== 'running') {
+      graph.stop();
+      try { if (fade && fade.disconnect) fade.disconnect(); } catch (e) { /* contexte fermé */ }
+      return;
+    }
+    const t0 = c.currentTime, dur = Math.max(.05, seconds);
     try {
       fade.gain.cancelScheduledValues(t0);
       fade.gain.setValueAtTime(Math.max(.0001, fade.gain.value), t0);
-      fade.gain.exponentialRampToValueAtTime(.0001, t0 + Math.max(.05, seconds));
+      fade.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
     } catch (e) { /* contexte fermé */ }
-    graph.stop(t0 + Math.max(.05, seconds) + .05);
-    this.graph = null; this.fade = null; this.kind = 'none';
+    graph.stop(t0 + dur + .05);
+    setTimeout(() => { try { if (fade.disconnect) fade.disconnect(); } catch (e) { /* contexte fermé */ } }, Math.round((dur + .12) * 1000));
   },
   // Arrêt aussitôt (un fondu de 0,1 s, pour ne pas claquer).
   stop() { this.fadeOut(.1); },

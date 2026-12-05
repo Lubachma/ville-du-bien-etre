@@ -287,6 +287,22 @@ function icon(name, cls) {
 function catVar(cat) { return 'var(--cat-' + (isCat(cat) || cat === 'prestige' || cat === 'decor' ? cat : 'decor') + ')'; }
 function catDot(cat) { return h('span', { class: 'cat-dot', vars: { '--c': catVar(cat) }, 'aria-hidden': 'true' }); }
 function catLabel(cat) { return h('span', { class: 'cat-label' }, catDot(cat), isCat(cat) ? catName(cat) : groupName(cat)); }
+// Sélectionne tout le texte d'un champ en lecture seule au focus (sans que mouseup annule la sélection, ni blocage Safari iOS).
+function selectAllOnFocus(el) {
+  let focused = false;
+  el.addEventListener('focus', () => {
+    focused = true;
+    const pick = () => {
+      if (document.activeElement !== el) return;
+      try { el.setSelectionRange(0, el.value.length); } catch (e) { el.select(); }
+    };
+    pick();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(pick);
+  });
+  el.addEventListener('mouseup', e => { if (focused) { e.preventDefault(); focused = false; } });
+  el.addEventListener('blur', () => { focused = false; });
+  return el;
+}
 
 function dec1(x) {
   const r = Math.round(x * 10) / 10;

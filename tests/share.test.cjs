@@ -218,7 +218,7 @@ test('noms : un état enregistré ou importé garde des noms propres (ville, car
 test('sources : aucun caractère invisible ou de direction écrit tel quel (ils s’écrivent \\u…)', () => {
   const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '..', 'src');
   const hidden = /[\u{ad}\u{61c}\u{115f}\u{1160}\u{200b}-\u{200f}\u{2028}-\u{202e}\u{2060}\u{2066}-\u{2069}\u{2800}\u{3164}\u{feff}\u{ffa0}\u{E0000}-\u{E007F}]/u;
-  const found = fs.readdirSync(dir).filter(name => hidden.test(fs.readFileSync(path.join(dir, name), 'utf8')));
+  const found = fs.readdirSync(dir).filter(name => !name.startsWith('.') && name.endsWith('.js') && hidden.test(fs.readFileSync(path.join(dir, name), 'utf8')));
   assert.deepEqual(found, []);
 });
 
@@ -254,4 +254,16 @@ test('identifiant de partage : créé une seule fois, 12 chiffres hexadécimaux'
   assert.match(id, /^[0-9a-f]{12}$/);
   assert.equal(a.ensureShareId(), id);
   assert.equal(a.state.shareId, id);
+});
+
+test('partager ma ville : n’enregistre qu’à la création de l’identifiant', () => {
+  let commits = 0;
+  const a = loadApp([...FILES, '55-share.js'], {
+    expose: ['openShareSheet'],
+    globals: { btoa, atob, crypto: webcrypto, location: PUBLIC, commit: () => { commits++; return true; }, openSheet: () => {} },
+  });
+  a.openShareSheet();
+  assert.equal(commits, 1, 'premier partage : identifiant créé et enregistré');
+  a.openShareSheet();
+  assert.equal(commits, 1, 'partage suivant : rien n’a changé, pas de nouvel enregistrement');
 });

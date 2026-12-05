@@ -142,7 +142,7 @@ DICT.en = {
   'city.zoomIn': 'Zoom in',
   'city.zoomOut': 'Zoom out',
   'city.bigClose': 'Close the full-screen view',
-  'city.bigHelp': 'Arrow keys to move, + and − to zoom, Escape to close.',
+  'city.bigHelp': 'Arrow keys to move, + and − to zoom, 0 to recentre, Escape to close.',
   'city.descVisitor': { one: '{name} is passing through: press Enter to say hello.', other: '{name} are passing through: press Enter to say hello.' },
   'city.personalize': 'Personalise my town',
   'city.listTitle': 'List of buildings',
@@ -383,6 +383,8 @@ DICT.en = {
   'journal.reasonClosed': 'app closed during the session',
   'journal.reasonAbandoned': 'stopped',
   'journal.historyEmpty': 'No sessions yet. Start an activity to fill your journal.',
+  'journal.showMore': { one: 'Show {n} more session', other: 'Show {n} more sessions' },
+  'journal.shownMore': { one: '{n} more session shown.', other: '{n} more sessions shown.' },
   'journal.srcWish': 'draw (wish)',
   'journal.srcChore': 'draw (chore)',
   'journal.srcRoutine': 'routine',
@@ -922,6 +924,10 @@ DICT.en = {
   'result.gift': 'Gift: {item}',
   // Organised shop
   'shop.nav': 'Sections',
+  'shop.filterLabel': 'Filter shop',
+  'shop.filterAll': 'All',
+  'shop.filterReady': 'Available ({n})',
+  'shop.filterEmpty': 'Nothing within reach right now. Start an activity to earn coins.',
   'shop.free': 'Free',
   'shop.placeFree': 'Place {item}, free',
   // Visitors: name, three lines of the day, notebook hint

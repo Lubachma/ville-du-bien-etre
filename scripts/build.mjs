@@ -15,7 +15,7 @@ await writeFile(path.join(root, 'app.js'), app);
 const assets = ['index.html', 'app.js', 'styles.css', 'styles-activities.css', 'styles-features.css', 'manifest.webmanifest'];
 for (const folder of ['icons', 'fonts']) {
   for (const name of (await readdir(path.join(root, folder))).sort()) {
-    if (/\.(png|woff2)$/.test(name)) assets.push(`${folder}/${name}`);
+    if (!name.startsWith('.') && /\.(png|woff2)$/.test(name)) assets.push(`${folder}/${name}`);
   }
 }
 const hash = createHash('sha256');

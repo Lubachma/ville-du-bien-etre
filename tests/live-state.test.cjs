@@ -5,7 +5,7 @@ const { loadApp, plain } = require('./helpers/app.cjs');
 const FILES = ['00-core.js', '05-i18n.js', '06-lang-fr.js', '07-lang-en.js', '10-state.js', '20-rules.js', '22-sets.js', '23-achievements.js', '24-ambient.js', '46-features.js', '53-visits.js'];
 // Chaque tâche ajoute ici les noms qu'elle crée.
 const EXPOSE = ['defaultState', 'normalize', 'merge3', 'clone', 'VISITORS', 'meetVisitor', 'claimVisitGift', 'today', 'shiftDay', 'greetFestivals',
-  'checkAchievements', 'noteSeason', 'liveTick', 'ambientCaption', 'setLang'];
+  'checkAchievements', 'noteSeason', 'liveTick', 'ambientCaption', 'setLang', 'openVisitor', 'ambientAt'];
 const T0 = Date.parse('2026-10-18T12:00:00Z');
 const app = (globals = {}) => loadApp(FILES, { expose: EXPOSE, globals });
 
@@ -148,4 +148,21 @@ test("changer d'hémisphère un jour de fête : ni seconde fête ni seconde sais
   b.state.clock.tz = 'Europe/Zurich'; b.state.clock.maxSeen = 0; b.state.createdAt = Date.parse('2026-05-04T10:00:00Z');
   b.state.gifts['fest:printemps:2027'] = Date.parse('2027-03-21T10:00:00Z');
   assert.deepEqual(plain(b.greetFestivals('2027-09-22')), ['fest:recoltes:2027']);
+});
+
+test("fiche du visiteur : un seul enregistrement par jour, même rouverte", () => {
+  let commits = 0, opens = 0;
+  const a = loadApp(FILES, { expose: EXPOSE, now: '2026-10-18T10:00:00Z', globals: {
+    commit: () => { commits++; return true; },
+    toast() {},
+    openSheet: () => { opens++; },
+  } });
+  a.state.clock.tz = 'Europe/Zurich'; a.state.clock.maxSeen = 0;
+  // Trouve une graine qui donne un visiteur ce jour-là.
+  for (let i = 0; i < 40 && !a.ambientAt().visitor; i++) a.state.createdAt = Date.parse('2026-01-01T10:00:00Z') + i * 864e5;
+  assert.ok(a.ambientAt().visitor);
+  a.openVisitor();
+  assert.deepEqual([commits, opens], [1, 1]);
+  a.openVisitor();
+  assert.deepEqual([commits, opens], [1, 2]);
 });

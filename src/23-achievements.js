@@ -9,7 +9,12 @@ function achName(id) { return t('ach.' + id + '.name'); }
 const hourFmtCache = new Map();
 function hourIn(ts) {
   const tz = S.clock.tz;
-  if (!hourFmtCache.has(tz)) hourFmtCache.set(tz, new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }));
+  if (!hourFmtCache.has(tz)) {
+    let f;
+    try { f = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }); }
+    catch (e) { f = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23' }); }
+    hourFmtCache.set(tz, f);
+  }
   return Number(hourFmtCache.get(tz).formatToParts(ts).find(part => part.type === 'hour').value);
 }
 const sortedDays = obj => Object.keys(obj || {}).filter(isDayKey).sort();

@@ -144,3 +144,10 @@ test('progression montrée dans le carnet', () => {
   assert.deepEqual(plain(a.achievementProgress(a.def('habitants-combles'))), { have: 3, need: 10, unit: 'n' });
   assert.deepEqual(plain(a.achievementProgress(a.def('ville-harmonieuse'))), { have: 2, need: 5, unit: 'n' });
 });
+
+test('hourIn : un fuseau inconnu retombe sur le fuseau local sans erreur', () => {
+  const a = loadApp(FILES, { expose: ['hourIn'] });
+  a.state.clock.tz = 'Invalid/Timezone';
+  const h = a.hourIn(T0);
+  assert.ok(Number.isInteger(h) && h >= 0 && h <= 23, 'heure valide : ' + h);
+});

@@ -61,6 +61,8 @@ function restoreBackup(st) {
   const newest = dayOf(Math.max(now, S.clock.maxSeen));
   if (S.clock.lastDay > newest) S.clock.lastDay = newest;
   Mode.state = null;
+  if (typeof cancelDrawAnim === 'function') cancelDrawAnim();
+  if (typeof resetHistoryLimit === 'function') resetHistoryLimit();
   closeSheet();
   refreshLang();
   // Une sauvegarde d'avant la mise à jour reçoit ses succès d'un coup, datés, avant que la Ville réaffichée ne note la saison
@@ -404,7 +406,7 @@ function settingsStrict() {
   return settingsBlock('settingsStrict', h('div', { class: 'setting' }, h('span', { class: 'section-title' }, t('strict.title')), h('button', { class: 'btn btn-secondary', type: 'button', onclick: openStrict }, icon('lock'), t('strict.button'))));
 }
 function settingsBackup() {
-  const exportArea = h('textarea', { class: 'textarea', id: 'exportArea', readonly: true, hidden: true, 'aria-label': t('backup.exportArea') });
+  const exportArea = selectAllOnFocus(h('textarea', { class: 'textarea', id: 'exportArea', readonly: true, hidden: true, 'aria-label': t('backup.exportArea') }));
   const importArea = h('textarea', { class: 'textarea', id: 'importArea', placeholder: t('backup.importPlaceholder'), 'aria-label': t('backup.importArea') });
   const preview = h('div', { class: 'restore-preview', hidden: true });
   const fail = msg => { preview.replaceChildren(h('p', { class: 'note warn-text', role: 'alert' }, msg)); preview.hidden = false; };
@@ -463,6 +465,8 @@ function settingsReset() {
     if (typeof resetWelcome === 'function') resetWelcome();
     closeSheet();
     Mode.state = null;
+    if (typeof cancelDrawAnim === 'function') cancelDrawAnim();
+    if (typeof resetHistoryLimit === 'function') resetHistoryLimit();
     refreshLang();
     commit({ flush: true, replace: true });   // une ville neuve : rien n'est repris de l'ancienne
     City.relayout();
@@ -475,7 +479,7 @@ function openSettings() {
     const sections = [settingsStart(), settingsLang(), settingsSessions(), settingsStreak(), settingsWeek(), settingsRituals(),
       typeof openCompanionChoice === 'function' ? settingsCompanion() : null, settingsTheme(), settingsStrict(), settingsBackup(), settingsReset()].filter(Boolean);
     sections.forEach((section, i) => { if (i) body.append(h('hr', { class: 'divider' })); body.append(section); });
-  });
+  }, { onClose: () => { if (typeof Ambience !== 'undefined' && !(typeof run !== 'undefined' && run)) Ambience.stop(); } });
 }
 // Les Réglages ouverts sur la section Sauvegarde : elle est amenée à l'écran et son titre prend le focus (la feuille ne le lui reprend pas :
 // elle ne donne le sien à son titre que si rien de la feuille ne l'a). Là où mène le message d'une copie de la ville qui n'a pas marché.

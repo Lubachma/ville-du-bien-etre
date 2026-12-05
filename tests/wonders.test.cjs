@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadApp, plain } = require('./helpers/app.cjs');
 
-const FILES = ['00-core.js', '05-i18n.js', '06-lang-fr.js', '07-lang-en.js', '10-state.js', '20-rules.js', '46-features.js'];
+const FILES = ['00-core.js', '05-i18n.js', '06-lang-fr.js', '07-lang-en.js', '10-state.js', '20-rules.js', '44-shop.js', '46-features.js'];
 function app() {
-  const a = loadApp(FILES, { expose: ['wonderTile', 'wonderNext', 'buildWonderStage', 'nextUnlock', 'weekCats'] });
+  const a = loadApp(FILES, { expose: ['wonderTile', 'wonderNext', 'buildWonderStage', 'nextUnlock', 'weekCats', 'shopItemReady'] });
   a.state.clock.tz = 'UTC';
   return a;
 }
@@ -54,4 +54,26 @@ test('Grand Arbre : les domaines pratiqués cette semaine', () => {
   const a = app();      // dimanche 18 octobre 2026, semaine du lundi 12
   a.state.stats.dailyCats = { '2026-10-11': { corps: 10 }, '2026-10-12': { esprit: 5 }, '2026-10-18': { calme: 10, crea: 0 } };
   assert.deepEqual(plain(a.weekCats()), ['esprit', 'calme']);
+});
+
+test('boutique : shopItemReady repère les éléments posables ou prêts à avancer', () => {
+  const a = app();
+  a.state.coins = 0;
+  assert.equal(a.shopItemReady('arbre'), false);
+  // Décor offert par un succès : prêt même avec 0 pièce tant qu'aucun n'est posé.
+  a.state.achievements['leve-tot'] = Date.now();
+  assert.equal(a.shopItemReady('cadran'), true);
+  // Décor payant : prêt dès que le solde suffit.
+  a.state.coins = 2e6;
+  assert.equal(a.shopItemReady('arbre'), true);
+  // Verrouillé malgré un solde suffisant.
+  a.state.coins = 1e9;
+  assert.equal(a.shopItemReady('bibliotheque'), false);
+  // Merveille : prête au seuil d'étape (minutes + pièces), plus une fois inaugurée.
+  const tile = withWonder(a, 'grandarbre', 1, 1799, 300e6);
+  assert.equal(a.shopItemReady('grandarbre'), false);
+  a.state.stats.byCat.calme = 1800;
+  assert.equal(a.shopItemReady('grandarbre'), true);
+  tile.stage = 4;
+  assert.equal(a.shopItemReady('grandarbre'), false);
 });

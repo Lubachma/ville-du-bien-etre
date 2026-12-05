@@ -42,7 +42,7 @@ function pwaText() {
 }
 function renderPwaStatus() {
   const status = $('#pwaStatus');
-  if (status) status.textContent = pwaText();
+  if (status) status.textContent = frTypo(pwaText());
   const banner = $('#updateNotice');
   if (!banner) return;
   const pwa = window.VillePWA;

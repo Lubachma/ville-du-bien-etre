@@ -101,3 +101,39 @@ test('publication : apercu est copié dans dist/', () => {
   const line = read('scripts/package.mjs').split('\n').find(l => l.includes("'index.html'"));
   assert.ok(line.includes("'apercu'"), line);
 });
+
+test('manifeste : raccourcis PWA valides et dans le périmètre', () => {
+  const { shortcuts } = JSON.parse(read('manifest.webmanifest'));
+  assert.ok(Array.isArray(shortcuts) && shortcuts.length >= 2);
+  for (const sc of shortcuts) {
+    assert.notEqual(String(sc.name || '').trim(), '');
+    assert.match(sc.url, /^\.\/\?tab=(activites|tirage|journal)$/);
+    for (const ic of sc.icons || []) assert.ok(fs.existsSync(path.join(__dirname, '..', ic.src)), ic.src);
+  }
+});
+
+test('démarrage : handleTabParam ouvre l’onglet demandé et nettoie ?tab=', () => {
+  const { loadApp } = require('./helpers/app.cjs');
+  const runCase = (search, hash = '', navigate = true) => {
+    const went = [], replaced = [];
+    const a = loadApp(['60-boot.js'], {
+      expose: ['handleTabParam'],
+      globals: {
+        currentTab: 'ville',
+        location: { pathname: '/ville-du-bien-etre/', search, hash },
+        history: { state: null, replaceState: (_s, _t, url) => replaced.push(url) },
+        go: tab => went.push(tab),
+        setTimeout: () => 0,
+        URLSearchParams,
+        window: { claude: { hot: { ready() {} } } },
+      },
+    });
+    return { ok: a.handleTabParam(navigate), went, replaced };
+  };
+  assert.deepEqual(runCase(''), { ok: false, went: [], replaced: [] });
+  assert.deepEqual(runCase('?tab=activites'), { ok: true, went: ['activites'], replaced: ['/ville-du-bien-etre/'] });
+  assert.deepEqual(runCase('?foo=1&tab=tirage', '#debug'), { ok: true, went: ['tirage'], replaced: ['/ville-du-bien-etre/?foo=1#debug'] });
+  assert.deepEqual(runCase('?tab=activites', '', false), { ok: false, went: [], replaced: ['/ville-du-bien-etre/'] });
+  assert.deepEqual(runCase('?tab=inconnu'), { ok: false, went: [], replaced: ['/ville-du-bien-etre/'] });
+  assert.deepEqual(runCase('?tab=ville'), { ok: false, went: [], replaced: ['/ville-du-bien-etre/'] });
+});

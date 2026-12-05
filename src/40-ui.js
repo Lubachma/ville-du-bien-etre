@@ -5,6 +5,8 @@ let currentTab = 'ville';
 function go(tab, focusDestination = false) {
   const origin = document.activeElement;
   hideToast(true);
+  if (tab !== 'tirage' && typeof cancelDrawAnim === 'function') cancelDrawAnim();
+  if (tab !== 'journal' && typeof resetHistoryLimit === 'function') resetHistoryLimit();
   currentTab = tab;
   for (const v of $$('.view')) v.hidden = v.id !== 'view-' + tab;
   for (const t of $$('.tab')) { if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
@@ -186,11 +188,12 @@ function bump() { const c = $('#balanceChip'); c.classList.remove('bump'); void 
 function twoStep(btn, label, confirmLabel, action) {
   const text = value => (typeof value === 'function' ? value() : value);
   let armed = false, timer = 0;
-  const reset = () => { armed = false; btn.textContent = text(label); btn.classList.remove('btn-danger'); };
+  const reset = () => { armed = false; btn.textContent = frTypo(text(label)); btn.classList.remove('btn-danger'); };
+  btn.resetTwoStep = () => { clearTimeout(timer); reset(); };
   btn.addEventListener('click', () => {
     if (!armed) {
       armed = true;
-      btn.textContent = text(confirmLabel);
+      btn.textContent = frTypo(text(confirmLabel));
       btn.classList.add('btn-danger');
       announce(t('ui.confirmAgain', { action: text(confirmLabel) }));
       timer = setTimeout(reset, 4000);
@@ -271,7 +274,7 @@ function renderHeader() {
   // Un lecteur d'écran lit la phrase entière (« 7 jours de série »), pas l'abréviation affichée (« 7 j »), que le HTML lui cache.
   $('#streakSpoken').textContent = t('streak.spoken', { n: st });
   $('use', chip).setAttribute('href', pause ? '#i-pause' : '#i-flame');
-  chip.title = pause ? t('streak.pausedSince', { date: dayLabel(pause.from) }) : st ? t('header.streakTitle', { n: st }) : t('header.noStreak');
+  chip.title = frTypo(pause ? t('streak.pausedSince', { date: dayLabel(pause.from) }) : st ? t('header.streakTitle', { n: st }) : t('header.noStreak'));
 }
 function renderView(tab) {
   if (tab === 'ville') renderVille();

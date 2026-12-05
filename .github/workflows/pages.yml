@@ -1,7 +1,9 @@
 name: Déployer sur GitHub Pages
 
-# Publication volontaire depuis Actions, après vérification locale.
+# Publication automatique à chaque push sur main (après vérification complète), ou manuelle depuis Actions.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +27,7 @@ jobs:
       - name: Préparer et vérifier
         run: |
           npm run build
+          git diff --exit-code app.js sw.js
           npm run check
           npm test
           npx playwright install --with-deps chromium

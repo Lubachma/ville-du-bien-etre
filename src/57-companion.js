@@ -41,7 +41,7 @@ function openCompanionChoice({ edit = false } = {}) {
     const propose = text => { input.value = input.defaultValue = text; };
     propose(c && c.name ? c.name : t('companion.suggest.' + species));
     const group = h('div', { class: 'companion-choice', role: 'radiogroup', 'aria-label': t('companion.animal') });
-    const go = h('button', { class: 'btn btn-primary btn-block companion-go', type: 'button' });
+    const go = h('button', { class: 'btn btn-primary btn-block companion-go', type: 'submit' });
     // Le nom qui sera gardé : celui tapé, nettoyé ; rien de tapé (ou vidé), le nom suggéré, enregistré '' pour suivre la langue.
     const kept = () => (typed ? cleanCompanionName(input.value) : '');
     const shownName = () => kept() || t('companion.suggest.' + species);
@@ -59,7 +59,8 @@ function openCompanionChoice({ edit = false } = {}) {
     }
     // Rien de visible tapé (champ vide, blancs, caractères invisibles) : la suggestion de l'animal suit encore le choix.
     input.addEventListener('input', () => { typed = cleanCompanionName(input.value) !== ''; sync(); });
-    go.addEventListener('click', () => {
+    const form = h('form', { class: 'companion-form', onsubmit: e => {
+      e.preventDefault();
       const name = kept();
       closeSheet();
       if (edit) {
@@ -72,10 +73,10 @@ function openCompanionChoice({ edit = false } = {}) {
       const fresh = progressNow();
       commit();
       cheer(fresh, t('companion.welcome', { name: companionName() }));
-    });
-    sync();
-    body.append(h('p', { class: 'note' }, t('companion.choiceNote')), group,
+    } }, h('p', { class: 'note' }, t('companion.choiceNote')), group,
       h('div', { class: 'field' }, h('label', { for: 'companionName' }, t('companion.nameLabel')), input), go);
+    sync();
+    body.append(form);
   });
 }
 

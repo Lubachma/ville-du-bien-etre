@@ -10,6 +10,7 @@ function syncRadioGroups() {
 // Sur iPhone, la bulle du navigateur n'apparaît pas toujours (app installée, champ hors de l'écran) :
 // « Enregistrer » semblait alors ne rien faire.
 let fieldErrorSeq = 0;
+const fieldErrors = new WeakMap();
 function fieldErrorText(field) {
   const v = field.validity;
   if (v.valueMissing) return t('form.required');
@@ -20,12 +21,32 @@ function fieldErrorText(field) {
 function showFieldError(field) {
   // Sous la rangée de deux champs s'il y en a une, pour que ses deux champs gardent la même hauteur.
   const place = field.closest('.row-2') || field.closest('.field') || field.closest('form');
-  let note = place.querySelector('.field-error');
-  if (!note) { note = h('p', { class: 'field-error', role: 'alert', id: 'field-error-' + ++fieldErrorSeq }); place.append(note); }
+  const cur = fieldErrors.get(field);
+  let note = cur && cur.note.isConnected ? cur.note : null;
+  if (!note) {
+    if (cur) {
+      field.removeEventListener('input', cur.onInput);
+      const cleaned = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== cur.note.id);
+      if (cleaned.length) field.setAttribute('aria-describedby', cleaned.join(' '));
+      else field.removeAttribute('aria-describedby');
+    }
+    note = h('p', { class: 'field-error', role: 'alert', id: 'field-error-' + ++fieldErrorSeq });
+    place.append(note);
+    const onInput = () => {
+      note.remove();
+      field.removeAttribute('aria-invalid');
+      const kept = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== note.id);
+      if (kept.length) field.setAttribute('aria-describedby', kept.join(' '));
+      else field.removeAttribute('aria-describedby');
+      fieldErrors.delete(field);
+    };
+    field.addEventListener('input', onInput, { once: true });
+    fieldErrors.set(field, { note, onInput });
+  }
   note.textContent = frTypo(fieldErrorText(field));
   field.setAttribute('aria-invalid', 'true');
-  field.setAttribute('aria-describedby', note.id);
-  field.addEventListener('input', () => { note.remove(); field.removeAttribute('aria-invalid'); field.removeAttribute('aria-describedby'); }, { once: true });
+  const prev = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== note.id);
+  field.setAttribute('aria-describedby', [...prev, note.id].join(' '));
 }
 // Un nom fait seulement d'espaces passe la validation du navigateur (le champ n'est pas vide), mais ce n'est pas un nom. Le formulaire vide alors
 // le champ et rejoue la validation : « Ce champ est à remplir » s'affiche sous le champ, comme pour un champ laissé vide.

@@ -292,6 +292,22 @@ function icon(name, cls) {
 function catVar(cat) { return 'var(--cat-' + (isCat(cat) || cat === 'prestige' || cat === 'decor' ? cat : 'decor') + ')'; }
 function catDot(cat) { return h('span', { class: 'cat-dot', vars: { '--c': catVar(cat) }, 'aria-hidden': 'true' }); }
 function catLabel(cat) { return h('span', { class: 'cat-label' }, catDot(cat), isCat(cat) ? catName(cat) : groupName(cat)); }
+// Sélectionne tout le texte d'un champ en lecture seule au focus (sans que mouseup annule la sélection, ni blocage Safari iOS).
+function selectAllOnFocus(el) {
+  let focused = false;
+  el.addEventListener('focus', () => {
+    focused = true;
+    const pick = () => {
+      if (document.activeElement !== el) return;
+      try { el.setSelectionRange(0, el.value.length); } catch (e) { el.select(); }
+    };
+    pick();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(pick);
+  });
+  el.addEventListener('mouseup', e => { if (focused) { e.preventDefault(); focused = false; } });
+  el.addEventListener('blur', () => { focused = false; });
+  return el;
+}
 
 function dec1(x) {
   const r = Math.round(x * 10) / 10;
@@ -663,7 +679,7 @@ DICT.fr = {
   'city.zoomIn': 'Zoomer',
   'city.zoomOut': 'Dézoomer',
   'city.bigClose': 'Fermer la vue en grand',
-  'city.bigHelp': 'Flèches pour se déplacer, + et − pour zoomer, Échap pour fermer.',
+  'city.bigHelp': 'Flèches pour se déplacer, + et − pour zoomer, 0 pour recentrer, Échap pour fermer.',
   'city.descVisitor': { one: '{name} est de passage : Entrée pour dire bonjour.', other: '{name} sont de passage : Entrée pour dire bonjour.' },
   'city.personalize': 'Personnaliser ma ville',
   'city.listTitle': 'Liste des constructions',
@@ -904,6 +920,8 @@ DICT.fr = {
   'journal.reasonClosed': 'app fermée pendant la session',
   'journal.reasonAbandoned': 'abandonnée',
   'journal.historyEmpty': 'Pas encore de session. Lance une activité pour remplir ton journal.',
+  'journal.showMore': { one: 'Afficher {n} session de plus', other: 'Afficher {n} sessions de plus' },
+  'journal.shownMore': { one: '{n} session de plus affichée.', other: '{n} sessions de plus affichées.' },
   'journal.srcWish': 'tirage (envie)',
   'journal.srcChore': 'tirage (obligation)',
   'journal.srcRoutine': 'routine',
@@ -1443,6 +1461,10 @@ DICT.fr = {
   'result.gift': 'Cadeau : {item}',
   // Boutique rangée
   'shop.nav': 'Rubriques',
+  'shop.filterLabel': 'Filtrer la boutique',
+  'shop.filterAll': 'Tout',
+  'shop.filterReady': 'Disponibles ({n})',
+  'shop.filterEmpty': 'Aucune construction à portée pour l’instant. Lance une activité pour gagner des pièces.',
   'shop.free': 'Offert',
   'shop.placeFree': 'Placer {item}, offert',
   // Visiteurs : nom, trois phrases du jour, indice du carnet
@@ -1954,7 +1976,7 @@ DICT.en = {
   'city.zoomIn': 'Zoom in',
   'city.zoomOut': 'Zoom out',
   'city.bigClose': 'Close the full-screen view',
-  'city.bigHelp': 'Arrow keys to move, + and − to zoom, Escape to close.',
+  'city.bigHelp': 'Arrow keys to move, + and − to zoom, 0 to recentre, Escape to close.',
   'city.descVisitor': { one: '{name} is passing through: press Enter to say hello.', other: '{name} are passing through: press Enter to say hello.' },
   'city.personalize': 'Personalise my town',
   'city.listTitle': 'List of buildings',
@@ -2195,6 +2217,8 @@ DICT.en = {
   'journal.reasonClosed': 'app closed during the session',
   'journal.reasonAbandoned': 'stopped',
   'journal.historyEmpty': 'No sessions yet. Start an activity to fill your journal.',
+  'journal.showMore': { one: 'Show {n} more session', other: 'Show {n} more sessions' },
+  'journal.shownMore': { one: '{n} more session shown.', other: '{n} more sessions shown.' },
   'journal.srcWish': 'draw (wish)',
   'journal.srcChore': 'draw (chore)',
   'journal.srcRoutine': 'routine',
@@ -2734,6 +2758,10 @@ DICT.en = {
   'result.gift': 'Gift: {item}',
   // Organised shop
   'shop.nav': 'Sections',
+  'shop.filterLabel': 'Filter shop',
+  'shop.filterAll': 'All',
+  'shop.filterReady': 'Available ({n})',
+  'shop.filterEmpty': 'Nothing within reach right now. Start an activity to earn coins.',
   'shop.free': 'Free',
   'shop.placeFree': 'Place {item}, free',
   // Visitors: name, three lines of the day, notebook hint
@@ -3107,10 +3135,19 @@ DICT.en = {
 function currentTz() {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }
 }
-function validTz(tz) {
-  if (typeof tz !== 'string' || !tz || tz.length > 64) return false;
-  try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch (e) { return false; }
+const tzFmtCache = new Map();
+function tzDayFormatter(tz) {
+  if (typeof tz !== 'string' || !tz || tz.length > 64) return null;
+  if (tzFmtCache.has(tz)) return tzFmtCache.get(tz);
+  let f = null;
+  try { f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (e) { f = null; }
+  if (f) {
+    if (tzFmtCache.size >= 32) tzFmtCache.delete(tzFmtCache.keys().next().value);
+    tzFmtCache.set(tz, f);
+  }
+  return f;
 }
+function validTz(tz) { return !!tzDayFormatter(tz); }
 
 function defaultState() {
   const now = Date.now();
@@ -3308,7 +3345,7 @@ function normalize(raw) {
   s.companionLater = validTs(raw.companionLater) ? raw.companionLater : 0;
   const ck = obj(raw.clock), tz = validTz(ck.tz) ? ck.tz : s.clock.tz;
   // Jour (AAAA-MM-JJ) d'un instant, dans le fuseau de la ville : borne du dernier jour de séance, puis jour des anciennes séances.
-  const cityDay = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const cityDay = tzDayFormatter(tz) || new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
   // Horloge : une heure hors des dates valides (validTs) vaut 0 ; au-delà, elle bloquait l'app (9e15, que JavaScript ne sait pas
   // dater) ou faisait repayer des cadeaux. Le dernier jour de séance ne dépasse pas le jour de l'heure la plus avancée, celle du
   // téléphone ou maxSeen.
@@ -4274,6 +4311,7 @@ function afterReplace({ light } = {}) {
     if (full) {
       Mode.state = null;
       Selection.id = null;
+      if (typeof cancelDrawAnim === 'function') cancelDrawAnim();
       if (!$('#sheet').hidden && !sheetKeepOnSync) closeSheet();
     }
     // Une autre ville : le message « Annuler » de l'ancienne se ferme (voir removeWithUndo).
@@ -4584,7 +4622,12 @@ function achName(id) { return t('ach.' + id + '.name'); }
 const hourFmtCache = new Map();
 function hourIn(ts) {
   const tz = S.clock.tz;
-  if (!hourFmtCache.has(tz)) hourFmtCache.set(tz, new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }));
+  if (!hourFmtCache.has(tz)) {
+    let f;
+    try { f = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }); }
+    catch (e) { f = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23' }); }
+    hourFmtCache.set(tz, f);
+  }
   return Number(hourFmtCache.get(tz).formatToParts(ts).find(part => part.type === 'hour').value);
 }
 const sortedDays = obj => Object.keys(obj || {}).filter(isDayKey).sort();
@@ -7375,9 +7418,10 @@ const City = (() => {
   // Zoom vers z autour d'un point de l'écran, qui reste sous le doigt. En douceur avec les boutons (sauf animations réduites) : la
   // transition se dessine aussitôt, puis image après image. Sinon, pincement ou molette : la vue change aussitôt et le dessin attend
   // l'image suivante.
-  function zoomAt(z, px, py, smooth) {
+  function zoomAt(z, px, py, smooth, recenter = false) {
     const to = clamp(z, 1, 3), k = to / big.shown;
-    const pan = keepInView([px - W / 2 - (px - W / 2 - big.pan[0]) * k, py - H / 2 - (py - H / 2 - big.pan[1]) * k], to);
+    const pan = recenter || (to <= 1 && big.shown > 1 && smooth) ? [0, 0]
+      : keepInView([px - W / 2 - (px - W / 2 - big.pan[0]) * k, py - H / 2 - (py - H / 2 - big.pan[1]) * k], to);
     big.zoom = to;
     $('#cityBigIn').setAttribute('aria-disabled', String(to >= 3));
     $('#cityBigOut').setAttribute('aria-disabled', String(to <= 1));
@@ -7481,12 +7525,14 @@ const City = (() => {
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1);
     zoomAt(big.zoom * Math.exp(-dy * .0015), ...point(e), false);
   }, { passive: false });
-  // Au clavier, dans la vue en grand : les flèches déplacent la vue, + et − zooment.
+  // Au clavier, dans la vue en grand : les flèches déplacent la vue, + et − zooment, 0 recentre.
   $('#cityBig').addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const step = 48, moves = { ArrowUp: [0, step], ArrowDown: [0, -step], ArrowLeft: [step, 0], ArrowRight: [-step, 0] };
     if (moves[e.key]) { e.preventDefault(); panBy(...moves[e.key]); }
     else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(big.zoom * 1.5, W / 2, H / 2, true); }
     else if (e.key === '-' || e.key === '−') { e.preventDefault(); zoomAt(big.zoom / 1.5, W / 2, H / 2, true); }
+    else if (e.key === '0') { e.preventDefault(); zoomAt(1, W / 2, H / 2, true, true); }
   });
   // Un doigt glisse, deux doigts pincent ; un toucher bref ouvre le visiteur, deux touchers rapprochés zooment sur ce point.
   bigCanvas.addEventListener('pointerdown', e => {
@@ -8238,6 +8284,8 @@ let currentTab = 'ville';
 function go(tab, focusDestination = false) {
   const origin = document.activeElement;
   hideToast(true);
+  if (tab !== 'tirage' && typeof cancelDrawAnim === 'function') cancelDrawAnim();
+  if (tab !== 'journal' && typeof resetHistoryLimit === 'function') resetHistoryLimit();
   currentTab = tab;
   for (const v of $$('.view')) v.hidden = v.id !== 'view-' + tab;
   for (const t of $$('.tab')) { if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
@@ -8419,11 +8467,12 @@ function bump() { const c = $('#balanceChip'); c.classList.remove('bump'); void 
 function twoStep(btn, label, confirmLabel, action) {
   const text = value => (typeof value === 'function' ? value() : value);
   let armed = false, timer = 0;
-  const reset = () => { armed = false; btn.textContent = text(label); btn.classList.remove('btn-danger'); };
+  const reset = () => { armed = false; btn.textContent = frTypo(text(label)); btn.classList.remove('btn-danger'); };
+  btn.resetTwoStep = () => { clearTimeout(timer); reset(); };
   btn.addEventListener('click', () => {
     if (!armed) {
       armed = true;
-      btn.textContent = text(confirmLabel);
+      btn.textContent = frTypo(text(confirmLabel));
       btn.classList.add('btn-danger');
       announce(t('ui.confirmAgain', { action: text(confirmLabel) }));
       timer = setTimeout(reset, 4000);
@@ -8504,7 +8553,7 @@ function renderHeader() {
   // Un lecteur d'écran lit la phrase entière (« 7 jours de série »), pas l'abréviation affichée (« 7 j »), que le HTML lui cache.
   $('#streakSpoken').textContent = t('streak.spoken', { n: st });
   $('use', chip).setAttribute('href', pause ? '#i-pause' : '#i-flame');
-  chip.title = pause ? t('streak.pausedSince', { date: dayLabel(pause.from) }) : st ? t('header.streakTitle', { n: st }) : t('header.noStreak');
+  chip.title = frTypo(pause ? t('streak.pausedSince', { date: dayLabel(pause.from) }) : st ? t('header.streakTitle', { n: st }) : t('header.noStreak'));
 }
 function renderView(tab) {
   if (tab === 'ville') renderVille();
@@ -8782,6 +8831,13 @@ const ACT_DRAW_TIMES = [0, 5, 10, 15, 20, 30, 60, 180];
 const drawEnergies = () => [choiceOf('any', 'draw.energyAny'), choiceOf('low', 'draw.energyLow'), choiceOf('medium', 'draw.energyMedium'), choiceOf('high', 'draw.energyHigh')];
 let drawAnim = null;
 let drawBusyUntil = 0;
+function cancelDrawAnim() {
+  if (!drawAnim) return;
+  if (drawAnim !== true) clearTimeout(drawAnim);
+  drawAnim = null;
+  const card = $('#drawCard');
+  if (card) card.removeAttribute('aria-busy');
+}
 function drawFilters() {
   const f = S.draw.filters || {};
   return {
@@ -9054,7 +9110,7 @@ function renderWeekChart() {
     hit.addEventListener('click', show);
     hit.addEventListener('pointerleave', () => bars.forEach(b => b && b.classList.remove('hot')));
   });
-  readout.textContent = max > 0 ? t('journal.chartHint') : t('journal.chartEmpty');
+  readout.textContent = frTypo(max > 0 ? t('journal.chartHint') : t('journal.chartEmpty'));
   $('#weekChart').replaceChildren(svg);
   const tbl = $('#weekTable');
   tbl.replaceChildren(h('tr', {}, h('th', { scope: 'col' }, t('journal.colDay')), h('th', { scope: 'col' }, t('journal.colMinutes'))));
@@ -9083,19 +9139,36 @@ function reasonText(e) {
   if (e.reason === 'closed') return t('journal.reasonClosed');
   return t('journal.reasonAbandoned');
 }
+const HISTORY_PAGE = 25;
+let historyLimit = HISTORY_PAGE, historyCity = 0;
+function resetHistoryLimit() { historyLimit = HISTORY_PAGE; }
 function renderHistory() {
-  const ul = $('#history');
+  const ul = $('#history'), oldMore = $('#historyMore');
+  if (oldMore) oldMore.remove();
+  if (historyCity !== S.createdAt) { historyCity = S.createdAt; historyLimit = HISTORY_PAGE; }
   ul.replaceChildren();
   if (!S.history.length) { ul.append(h('li', {}, h('span', { class: 'empty-state' }, t('journal.historyEmpty')))); return; }
-  for (const e of S.history.slice(0, 25)) {
+  for (const e of S.history.slice(0, historyLimit)) {
     const src = e.source === 'wishes' ? ' · ' + t('journal.srcWish') : e.source === 'chores' ? ' · ' + t('journal.srcChore') : e.source === 'routine' ? ' · ' + t('journal.srcRoutine') : '';
     const duration = e.ok ? e.min + NB + 'min' : typeof e.elapsedSec === 'number' ? t('journal.durationOf', { done: fmtEffort(e.elapsedSec / 60), min: e.min }) : t('journal.durationUnknown', { min: e.min });
+    const moodBadge = e.ok && e.mood ? h('span', { class: 'h-mood' }, icon('mood-' + e.mood), h('span', { class: 'visually-hidden' }, t('mood.' + e.mood) + ' · ')) : null;
+    const val = e.ok ? h('span', { class: 'h-val' }, '+' + fmt(e.reward)) : h('span', { class: 'h-val lost' }, icon('lost'), t('journal.interrupted'));
     ul.append(h('li', {},
       h('div', { class: 'h-main' },
         h('span', { class: 'h-title' }, catDot(e.cat), displayName(e.name)),
         h('span', { class: 'h-sub' }, whenLabel(e.at) + ' · ' + duration + src + (e.ok ? '' : ' · ' + reasonText(e)))),
-      e.ok ? h('span', { class: 'h-val' }, '+' + fmt(e.reward))
-           : h('span', { class: 'h-val lost' }, icon('lost'), t('journal.interrupted'))));
+      moodBadge ? h('span', { class: 'h-right' }, moodBadge, val) : val));
+  }
+  const rest = S.history.length - historyLimit;
+  if (rest > 0) {
+    ul.after(h('button', { id: 'historyMore', class: 'btn btn-ghost btn-sm history-more', type: 'button', 'data-focus-key': 'history:more', onclick: () => {
+      const prev = historyLimit, added = Math.min(HISTORY_PAGE, S.history.length - prev);
+      historyLimit += HISTORY_PAGE;
+      renderHistory();
+      const firstNew = ul.children[Math.min(prev, ul.children.length - 1)];
+      if (firstNew) { firstNew.tabIndex = -1; firstNew.focus({ preventScroll: true }); }
+      announce(t('journal.shownMore', { n: added }));
+    } }, t('journal.showMore', { n: Math.min(HISTORY_PAGE, rest) })));
   }
 }
 
@@ -9105,27 +9178,70 @@ function renderHistory() {
 
 
 /* ---- 44-shop.js ---- */
+// Un élément que l'on peut poser ou faire avancer tout de suite (débloqué et dans le solde).
+function shopItemReady(key) {
+  if (!isItem(key) || lockInfo(key)) return false;
+  if (isWonder(key)) {
+    const tile = wonderTile(key);
+    if (!tile) return priceOf(key) <= S.coins;
+    const next = wonderNext(tile);
+    return !!(next && next.ready && next.affordable);
+  }
+  return priceOf(key) <= S.coins;
+}
 function openShop() {
+  let onScroll = null, unlockSpy = null;
   openSheet(t('shop.title'), body => {
     body.append(h('p', { class: 'note' }, t('shop.intro', { coins: fmtBalance(S.coins) })));
-    // Raccourcis vers les rubriques, sur une ligne qui défile
+    const ns = nextSize(), landReady = !!(ns && EXPAND_PRICE[ns] <= S.coins);
+    const views = new Map(GROUPS.map(gk => [gk, groupView(gk)]));
+    const readyCount = GROUPS.reduce((sum, gk) => sum + views.get(gk).open.filter(shopItemReady).length, 0) + (landReady ? 1 : 0);
+    let mode = 'all', spyLockUntil = 0;
+    const filterSeg = h('div', { class: 'seg seg-2 shop-filter', role: 'radiogroup', 'aria-label': t('shop.filterLabel') });
+    // Raccourcis vers les rubriques, sur une ligne qui défile (collée en haut de la feuille).
     const nav = h('div', { class: 'chips shop-nav', role: 'navigation', 'aria-label': t('shop.nav') });
+    const chips = new Map(), sections = [];
+    const markCurrent = (active, reveal = false) => {
+      for (const [k, btn] of chips) {
+        if (k === active) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
+      }
+      if (!reveal) return;
+      const cur = chips.get(active);
+      if (!cur) return;
+      const pad = 5, left = cur.offsetLeft - pad, right = cur.offsetLeft + cur.offsetWidth + pad;
+      if (left < nav.scrollLeft) nav.scrollLeft = Math.max(0, left);
+      else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth;
+    };
     for (const gk of GROUPS) {
-      nav.append(h('button', { class: 'chip', type: 'button', onclick: () => {
+      const btn = h('button', { class: 'chip', type: 'button', onclick: () => {
+        spyLockUntil = performance.now() + (reducedMotion() ? 100 : 500);
+        markCurrent(gk);
         const sec = $('#shop-' + gk);
         if (sec) sec.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
-      } }, isCat(gk) ? catName(gk) : groupName(gk)));
+      } }, isCat(gk) ? catDot(gk) : null, isCat(gk) ? catName(gk) : groupName(gk));
+      chips.set(gk, btn);
+      nav.append(btn);
     }
-    body.append(nav);
+    markCurrent(GROUPS[0]);
+    const emptyNote = h('p', { class: 'empty-state', hidden: true }, t('shop.filterEmpty'));
+    body.append(filterSeg, nav, emptyNote);
     for (const gk of GROUPS) {
       const sec = h('section', { class: 'shop-group', id: 'shop-' + gk }, h('h3', {}, isCat(gk) ? catDot(gk) : null, isCat(gk) ? catName(gk) : groupName(gk)));
-      const view = groupView(gk);
-      for (const key of [...view.open, ...view.revealed]) sec.append(shopItem(key));
-      for (const key of view.hidden) sec.append(shopMystery(key));
+      const view = views.get(gk), items = [];
+      for (const key of [...view.open, ...view.revealed]) {
+        const el = shopItem(key), ready = shopItemReady(key);
+        items.push({ el, ready });
+        sec.append(el);
+      }
+      for (const key of view.hidden) {
+        const el = shopMystery(key);
+        items.push({ el, ready: false });
+        sec.append(el);
+      }
+      sections.push({ sec, items, hasReady: items.some(x => x.ready) });
       body.append(sec);
     }
-    const ns = nextSize();
-    const land = h('section', { class: 'shop-group' }, h('h3', {}, t('shop.land')));
+    const land = h('section', { class: 'shop-group', id: 'shop-land' }, h('h3', {}, t('shop.land')));
     if (ns) {
       const price = EXPAND_PRICE[ns];
       const short = price > S.coins;
@@ -9137,7 +9253,46 @@ function openShop() {
       land.append(h('p', { class: 'note' }, t('shop.maxSize', { size: S.city.size })));
     }
     body.append(land);
-  });
+    unlockSpy = () => { spyLockUntil = 0; };
+    onScroll = () => {
+      if (mode !== 'all' || performance.now() < spyLockUntil) return;
+      if (body.scrollHeight > body.clientHeight && body.scrollTop + body.clientHeight >= body.scrollHeight - 2) {
+        markCurrent(GROUPS[GROUPS.length - 1], true);
+        return;
+      }
+      const top = body.getBoundingClientRect().top + nav.offsetHeight + 16;
+      let active = GROUPS[0];
+      for (const gk of GROUPS) {
+        const sec = $('#shop-' + gk);
+        if (sec && sec.getBoundingClientRect().top <= top) active = gk;
+      }
+      markCurrent(active, true);
+    };
+    const applyFilter = next => {
+      mode = next;
+      const onlyReady = mode === 'ready';
+      $$('button', filterSeg).forEach(b => b.setAttribute('aria-checked', String(b.dataset.filter === mode)));
+      nav.hidden = onlyReady;
+      for (const { sec, items, hasReady } of sections) {
+        sec.hidden = onlyReady && !hasReady;
+        for (const { el, ready } of items) el.hidden = onlyReady && !ready;
+      }
+      land.hidden = onlyReady && !landReady;
+      emptyNote.hidden = !(onlyReady && readyCount === 0);
+      if (!onlyReady) { spyLockUntil = 0; onScroll(); }
+      announce(onlyReady && readyCount === 0 ? t('shop.filterEmpty') : onlyReady ? t('shop.filterReady', { n: readyCount }) : t('shop.filterAll'));
+    };
+    for (const [val, label] of [['all', t('shop.filterAll')], ['ready', t('shop.filterReady', { n: readyCount })]]) {
+      filterSeg.append(h('button', { type: 'button', role: 'radio', 'data-filter': val, 'aria-checked': String(val === mode), onclick: () => { if (mode !== val) applyFilter(val); } }, label));
+    }
+    body.addEventListener('scroll', onScroll, { passive: true });
+    body.addEventListener('wheel', unlockSpy, { passive: true });
+    body.addEventListener('touchstart', unlockSpy, { passive: true });
+  }, { onClose: () => {
+    const b = $('#sheetBody');
+    if (onScroll) b.removeEventListener('scroll', onScroll);
+    if (unlockSpy) { b.removeEventListener('wheel', unlockSpy); b.removeEventListener('touchstart', unlockSpy); }
+  } });
 }
 // Un élément de la boutique : débloqué (avec son bouton), ou verrouillé mais dévoilé (sa condition et sa jauge).
 function shopItem(key) {
@@ -9335,6 +9490,8 @@ function restoreBackup(st) {
   const newest = dayOf(Math.max(now, S.clock.maxSeen));
   if (S.clock.lastDay > newest) S.clock.lastDay = newest;
   Mode.state = null;
+  if (typeof cancelDrawAnim === 'function') cancelDrawAnim();
+  if (typeof resetHistoryLimit === 'function') resetHistoryLimit();
   closeSheet();
   refreshLang();
   // Une sauvegarde d'avant la mise à jour reçoit ses succès d'un coup, datés, avant que la Ville réaffichée ne note la saison
@@ -9678,7 +9835,7 @@ function settingsStrict() {
   return settingsBlock('settingsStrict', h('div', { class: 'setting' }, h('span', { class: 'section-title' }, t('strict.title')), h('button', { class: 'btn btn-secondary', type: 'button', onclick: openStrict }, icon('lock'), t('strict.button'))));
 }
 function settingsBackup() {
-  const exportArea = h('textarea', { class: 'textarea', id: 'exportArea', readonly: true, hidden: true, 'aria-label': t('backup.exportArea') });
+  const exportArea = selectAllOnFocus(h('textarea', { class: 'textarea', id: 'exportArea', readonly: true, hidden: true, 'aria-label': t('backup.exportArea') }));
   const importArea = h('textarea', { class: 'textarea', id: 'importArea', placeholder: t('backup.importPlaceholder'), 'aria-label': t('backup.importArea') });
   const preview = h('div', { class: 'restore-preview', hidden: true });
   const fail = msg => { preview.replaceChildren(h('p', { class: 'note warn-text', role: 'alert' }, msg)); preview.hidden = false; };
@@ -9737,6 +9894,8 @@ function settingsReset() {
     if (typeof resetWelcome === 'function') resetWelcome();
     closeSheet();
     Mode.state = null;
+    if (typeof cancelDrawAnim === 'function') cancelDrawAnim();
+    if (typeof resetHistoryLimit === 'function') resetHistoryLimit();
     refreshLang();
     commit({ flush: true, replace: true });   // une ville neuve : rien n'est repris de l'ancienne
     City.relayout();
@@ -9749,7 +9908,7 @@ function openSettings() {
     const sections = [settingsStart(), settingsLang(), settingsSessions(), settingsStreak(), settingsWeek(), settingsRituals(),
       typeof openCompanionChoice === 'function' ? settingsCompanion() : null, settingsTheme(), settingsStrict(), settingsBackup(), settingsReset()].filter(Boolean);
     sections.forEach((section, i) => { if (i) body.append(h('hr', { class: 'divider' })); body.append(section); });
-  });
+  }, { onClose: () => { if (typeof Ambience !== 'undefined' && !(typeof run !== 'undefined' && run)) Ambience.stop(); } });
 }
 // Les Réglages ouverts sur la section Sauvegarde : elle est amenée à l'écran et son titre prend le focus (la feuille ne le lui reprend pas :
 // elle ne donne le sien à son titre que si rien de la feuille ne l'a). Là où mène le message d'une copie de la ville qui n'a pas marché.
@@ -9916,7 +10075,7 @@ function openRoutineEditor(id) {
     const name = h('input', { class: 'input', id: 'routineName', maxlength: '40', value: current ? current.name : '', required: true, placeholder: t('routine.namePlaceholder') });
     const choices = h('select', { class: 'select', id: 'routineActivity', 'aria-label': t('routine.activityToAdd') }, S.activities.filter(a => !a.repeat || a.repeat === 'always').map(a => h('option', { value: a.id }, displayName(a.name) + ' · ' + a.min + NB + 'min')));
     const steps = h('ol', { class: 'routine-steps', 'aria-label': t('routine.stepsLabel') });
-    const error = h('p', { class: 'note', role: 'status' });
+    const error = h('p', { class: 'note warn-text', role: 'status', hidden: true });
     const add = h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => {
       const chosen = S.activities.find(a => a.id === choices.value && (!a.repeat || a.repeat === 'always'));
       if (selected.length >= 6 || !chosen) return;
@@ -9939,18 +10098,20 @@ function openRoutineEditor(id) {
       add.disabled = selected.length >= 6 || !S.activities.some(a => !a.repeat || a.repeat === 'always');
       total.textContent = frTypo(t('routine.total', { n: selected.length, time: fmtMin(selected.reduce((sum, key) => sum + ((S.activities.find(a => a.id === key) || {}).min || 0), 0)) }));
       error.textContent = '';
+      error.hidden = true;
     }
+    const fail = msg => { error.textContent = frTypo(msg); error.hidden = false; announce(msg); };
     body.append(h('form', { class: 'add-form', onsubmit: e => {
       e.preventDefault();
       const title = name.value.trim().slice(0, 40);
       if (!title) { rejectBlank(name); return; }
-      if (selected.length < 2 || selected.length > 6) { error.textContent = t('routine.errorCount'); return; }
-      if (selected.some(key => !S.activities.some(a => a.id === key && (!a.repeat || a.repeat === 'always')))) { error.textContent = t('routine.errorInvalid'); return; }
+      if (selected.length < 2 || selected.length > 6) { fail(t('routine.errorCount')); return; }
+      if (selected.some(key => !S.activities.some(a => a.id === key && (!a.repeat || a.repeat === 'always')))) { fail(t('routine.errorInvalid')); return; }
       S.routines = S.routines || [];
       const existing = id && S.routines.find(r => r.id === id);
       if (id && !existing) { toast(t('routine.deletedElsewhere')); closeSheet(); return; }
       if (existing) { existing.name = title; existing.activityIds = [...selected]; }
-      else { if (S.routines.length >= 20) { error.textContent = t('routine.errorLimit', { max: 20 }); return; } S.routines.push({ id: uid(), name: title, activityIds: [...selected] }); }
+      else { if (S.routines.length >= 20) { fail(t('routine.errorLimit', { max: 20 })); return; } S.routines.push({ id: uid(), name: title, activityIds: [...selected] }); }
       closeSheet(); commit(); toast(t('routine.saved'));
     } }, h('div', { class: 'field' }, h('label', { for: 'routineName' }, t('act.name')), name),
       h('div', { class: 'field' }, h('label', { for: 'routineActivity' }, t('routine.addStep')), h('div', { class: 'routine-add' }, choices, add)),
@@ -10072,7 +10233,10 @@ async function cityImageCanvas() {
   return out;
 }
 // « Enregistrer une image de ma ville » : par le partage de l'iPhone s'il accepte les fichiers, sinon par un téléchargement.
+let exportingCityImage = false;
 async function exportCityImage() {
+  if (exportingCityImage) return;
+  exportingCityImage = true;
   try {
     const out = await cityImageCanvas(), blob = await new Promise(resolve => out.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('toBlob');
@@ -10084,6 +10248,7 @@ async function exportCityImage() {
     const url = URL.createObjectURL(blob), link = h('a', { href: url, download: filename, hidden: true });
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); toast(t('png.downloaded'));
   } catch (e) { toast(t('png.failed')); }
+  finally { exportingCityImage = false; }
 }
 
 
@@ -10100,6 +10265,7 @@ function syncRadioGroups() {
 // Sur iPhone, la bulle du navigateur n'apparaît pas toujours (app installée, champ hors de l'écran) :
 // « Enregistrer » semblait alors ne rien faire.
 let fieldErrorSeq = 0;
+const fieldErrors = new WeakMap();
 function fieldErrorText(field) {
   const v = field.validity;
   if (v.valueMissing) return t('form.required');
@@ -10110,12 +10276,32 @@ function fieldErrorText(field) {
 function showFieldError(field) {
   // Sous la rangée de deux champs s'il y en a une, pour que ses deux champs gardent la même hauteur.
   const place = field.closest('.row-2') || field.closest('.field') || field.closest('form');
-  let note = place.querySelector('.field-error');
-  if (!note) { note = h('p', { class: 'field-error', role: 'alert', id: 'field-error-' + ++fieldErrorSeq }); place.append(note); }
+  const cur = fieldErrors.get(field);
+  let note = cur && cur.note.isConnected ? cur.note : null;
+  if (!note) {
+    if (cur) {
+      field.removeEventListener('input', cur.onInput);
+      const cleaned = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== cur.note.id);
+      if (cleaned.length) field.setAttribute('aria-describedby', cleaned.join(' '));
+      else field.removeAttribute('aria-describedby');
+    }
+    note = h('p', { class: 'field-error', role: 'alert', id: 'field-error-' + ++fieldErrorSeq });
+    place.append(note);
+    const onInput = () => {
+      note.remove();
+      field.removeAttribute('aria-invalid');
+      const kept = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== note.id);
+      if (kept.length) field.setAttribute('aria-describedby', kept.join(' '));
+      else field.removeAttribute('aria-describedby');
+      fieldErrors.delete(field);
+    };
+    field.addEventListener('input', onInput, { once: true });
+    fieldErrors.set(field, { note, onInput });
+  }
   note.textContent = frTypo(fieldErrorText(field));
   field.setAttribute('aria-invalid', 'true');
-  field.setAttribute('aria-describedby', note.id);
-  field.addEventListener('input', () => { note.remove(); field.removeAttribute('aria-invalid'); field.removeAttribute('aria-describedby'); }, { once: true });
+  const prev = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== note.id);
+  field.setAttribute('aria-describedby', [...prev, note.id].join(' '));
 }
 // Un nom fait seulement d'espaces passe la validation du navigateur (le champ n'est pas vide), mais ce n'est pas un nom. Le formulaire vide alors
 // le champ et rejoue la validation : « Ce champ est à remplir » s'affiche sous le champ, comme pour un champ laissé vide.
@@ -10208,7 +10394,7 @@ function pwaText() {
 }
 function renderPwaStatus() {
   const status = $('#pwaStatus');
-  if (status) status.textContent = pwaText();
+  if (status) status.textContent = frTypo(pwaText());
   const banner = $('#updateNotice');
   if (!banner) return;
   const pwa = window.VillePWA;
@@ -10721,6 +10907,7 @@ function showRun(a) {
   $('#strictBtn').hidden = a.mode === 'free';   // bloquer le téléphone n'a de sens qu'en concentration
   if (typeof renderAmbienceButton === 'function') renderAmbienceButton();
   if (typeof renderSessionCompanion === 'function') renderSessionCompanion(a);
+  if ($('#abandonBtn') && $('#abandonBtn').resetTwoStep) $('#abandonBtn').resetTwoStep();
   $('#sessAlert').hidden = true;
   $('#ringFill').style.strokeDasharray = String(RING);
   $('#sessRun').hidden = false;
@@ -10850,6 +11037,7 @@ function endRun() {
   if (typeof Ambience !== 'undefined') Ambience.stop();
   if (typeof closeAmbienceSheet === 'function') closeAmbienceSheet();
   if (typeof stopSessionCompanion === 'function') { stopSessionCompanion(); stopBreathing(); }
+  if ($('#abandonBtn') && $('#abandonBtn').resetTwoStep) $('#abandonBtn').resetTwoStep();
   Chime.rest(3000);
   run = null;
   return r;
@@ -11218,15 +11406,21 @@ const Ambience = {
   fadeOut(seconds) {
     this.token++;   // une ambiance qui attendait le son n'a plus lieu d'être
     const c = Chime.ctx, graph = this.graph, fade = this.fade;
-    if (!graph || !c) return;
-    const t0 = c.currentTime;
+    if (!graph) return;
+    this.graph = null; this.fade = null; this.kind = 'none';
+    if (!c || c.state !== 'running') {
+      graph.stop();
+      try { if (fade && fade.disconnect) fade.disconnect(); } catch (e) { /* contexte fermé */ }
+      return;
+    }
+    const t0 = c.currentTime, dur = Math.max(.05, seconds);
     try {
       fade.gain.cancelScheduledValues(t0);
       fade.gain.setValueAtTime(Math.max(.0001, fade.gain.value), t0);
-      fade.gain.exponentialRampToValueAtTime(.0001, t0 + Math.max(.05, seconds));
+      fade.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
     } catch (e) { /* contexte fermé */ }
-    graph.stop(t0 + Math.max(.05, seconds) + .05);
-    this.graph = null; this.fade = null; this.kind = 'none';
+    graph.stop(t0 + dur + .05);
+    setTimeout(() => { try { if (fade.disconnect) fade.disconnect(); } catch (e) { /* contexte fermé */ } }, Math.round((dur + .12) * 1000));
   },
   // Arrêt aussitôt (un fondu de 0,1 s, pour ne pas claquer).
   stop() { this.fadeOut(.1); },
@@ -11564,8 +11758,9 @@ function claimVisitGift(day) {
 function openVisitor() {
   const amb = ambientAt(), v = amb.visitor;
   if (!v) return;
+  const alreadyMet = !!(S.visits[v.id] && S.visits[v.id].last === amb.day);
   const { first } = meetVisitor(v.id, amb.day), name = t('visitor.' + v.id + '.name'), fresh = first ? progressNow() : null;
-  commit({ silent: true });
+  if (!alreadyMet) commit({ silent: true });
   openSheet(name, body => {
     const cv = h('canvas', { 'aria-hidden': 'true', style: 'width:96px;height:96px' });
     City.visitorThumb(cv, v.id, 96);
@@ -11998,10 +12193,10 @@ function handleVisitHash() {
 // Fenêtre « Partager ma ville » : ce que l'ami verra, le lien (par le partage du téléphone, ou copié), puis « Visiter une
 // ville amie » : dans l'app installée sur iPhone, un lien reçu s'ouvre dans le navigateur, d'où l'on vient le coller ici.
 function openShareSheet() {
-  const unnamed = cityName() === t('city.defaultName'), link = shareLink(encodeCity());
-  commit({ silent: true });   // l'identifiant de partage vient peut-être d'être créé
+  const unnamed = cityName() === t('city.defaultName'), hadId = SHARE_ID.test(S.shareId || ''), link = shareLink(encodeCity());
+  if (!hadId) commit({ silent: true });   // l'identifiant de partage vient d'être créé
   openSheet(t('share.title'), body => {
-    const field = h('input', { id: 'shareLinkField', class: 'input', type: 'text', readonly: true, value: link, 'aria-label': t('share.link'), onfocus: e => e.target.select() });
+    const field = selectAllOnFocus(h('input', { id: 'shareLinkField', class: 'input', type: 'text', readonly: true, value: link, 'aria-label': t('share.link') }));
     const copy = () => {
       const fallback = () => { field.focus(); field.select(); toast(t('share.copyFallback')); };
       try { navigator.clipboard.writeText(link).then(() => toast(t('share.copied')), fallback); } catch (e) { fallback(); }
@@ -12016,8 +12211,9 @@ function openShareSheet() {
     body.append(field, h('div', { class: 'share-actions' },
       typeof navigator.share === 'function' ? h('button', { class: 'btn btn-primary', type: 'button', onclick: send }, icon('share'), t('share.send')) : null,
       h('button', { class: 'btn btn-secondary', type: 'button', onclick: copy }, icon('copy'), t('share.copy'))),
-    h('section', { class: 'recap-part share-visit' }, h('h3', { class: 'section-title' }, t('share.visitTitle')), visitField,
-      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => openVisitFromCode(codeFromText(visitField.value)) }, t('share.visit'))));
+    h('section', { class: 'recap-part share-visit' }, h('h3', { class: 'section-title' }, t('share.visitTitle')),
+      h('form', { class: 'share-visit-form', onsubmit: e => { e.preventDefault(); openVisitFromCode(codeFromText(visitField.value)); } },
+        visitField, h('button', { class: 'btn btn-secondary', type: 'submit' }, t('share.visit')))));
   });
 }
 function bindShare() {
@@ -12088,7 +12284,7 @@ function renderHarmonyButton() {
   if (!btn) return;
   const n = typeof starsEarned === 'function' ? starsEarned().length : 0;
   btn.lastChild.textContent = t('harmony.button', { stars: t('harmony.starOn').repeat(n) + t('harmony.starOff').repeat(HARMONY.length - n) });
-  btn.setAttribute('aria-label', t('harmony.buttonLabel', { n }));
+  btn.setAttribute('aria-label', frTypo(t('harmony.buttonLabel', { n })));
 }
 // Fenêtre « Harmonie de ta ville » : les cinq étoiles, chacune avec sa date si elle est gagnée, sinon un conseil doux et chiffré.
 function openHarmonySheet() {
@@ -12148,7 +12344,7 @@ function openCompanionChoice({ edit = false } = {}) {
     const propose = text => { input.value = input.defaultValue = text; };
     propose(c && c.name ? c.name : t('companion.suggest.' + species));
     const group = h('div', { class: 'companion-choice', role: 'radiogroup', 'aria-label': t('companion.animal') });
-    const go = h('button', { class: 'btn btn-primary btn-block companion-go', type: 'button' });
+    const go = h('button', { class: 'btn btn-primary btn-block companion-go', type: 'submit' });
     // Le nom qui sera gardé : celui tapé, nettoyé ; rien de tapé (ou vidé), le nom suggéré, enregistré '' pour suivre la langue.
     const kept = () => (typed ? cleanCompanionName(input.value) : '');
     const shownName = () => kept() || t('companion.suggest.' + species);
@@ -12166,7 +12362,8 @@ function openCompanionChoice({ edit = false } = {}) {
     }
     // Rien de visible tapé (champ vide, blancs, caractères invisibles) : la suggestion de l'animal suit encore le choix.
     input.addEventListener('input', () => { typed = cleanCompanionName(input.value) !== ''; sync(); });
-    go.addEventListener('click', () => {
+    const form = h('form', { class: 'companion-form', onsubmit: e => {
+      e.preventDefault();
       const name = kept();
       closeSheet();
       if (edit) {
@@ -12179,10 +12376,10 @@ function openCompanionChoice({ edit = false } = {}) {
       const fresh = progressNow();
       commit();
       cheer(fresh, t('companion.welcome', { name: companionName() }));
-    });
-    sync();
-    body.append(h('p', { class: 'note' }, t('companion.choiceNote')), group,
+    } }, h('p', { class: 'note' }, t('companion.choiceNote')), group,
       h('div', { class: 'field' }, h('label', { for: 'companionName' }, t('companion.nameLabel')), input), go);
+    sync();
+    body.append(form);
   });
 }
 
@@ -12694,6 +12891,21 @@ function bindEvents() {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => City.relayout());
 }
 
+const TABS = ['ville', 'activites', 'tirage', 'journal'];
+// Raccourci PWA (?tab=activites…) : nettoie l'adresse et ouvre l'onglet demandé (sauf si une visite a priorité).
+function handleTabParam(navigate = true) {
+  if (!location.search || typeof URLSearchParams !== 'function') return false;
+  const params = new URLSearchParams(location.search);
+  const tab = params.get('tab');
+  if (!tab) return false;
+  params.delete('tab');
+  const qs = params.toString();
+  try { history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* adresse gardée */ }
+  if (!navigate || !TABS.includes(tab) || tab === currentTab) return false;
+  go(tab);
+  return true;
+}
+
 function boot(hotData) {
   // Une ville neuve reçoit ses exemples dans la langue du téléphone, puis la ville choisit.
   setLang('auto');
@@ -12712,7 +12924,9 @@ function boot(hotData) {
   renderAll();
   flushCarnetNote();
   // Lien de ville amie (#ville=…) : sa visite, avant tout bilan (qui attend alors la prochaine ouverture).
-  handleVisitHash();
+  const visited = handleVisitHash();
+  // Raccourci d'écran d'accueil (?tab=…) : nettoie le paramètre et ouvre l'onglet si aucune visite n'est ouverte.
+  handleTabParam(!visited);
   // Début de semaine ou de mois : son bilan, une seule fois.
   maybeOpenRitual();
   const hotRun = hotData && hotData.run;

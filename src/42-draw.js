@@ -3,6 +3,13 @@ const ACT_DRAW_TIMES = [0, 5, 10, 15, 20, 30, 60, 180];
 const drawEnergies = () => [choiceOf('any', 'draw.energyAny'), choiceOf('low', 'draw.energyLow'), choiceOf('medium', 'draw.energyMedium'), choiceOf('high', 'draw.energyHigh')];
 let drawAnim = null;
 let drawBusyUntil = 0;
+function cancelDrawAnim() {
+  if (!drawAnim) return;
+  if (drawAnim !== true) clearTimeout(drawAnim);
+  drawAnim = null;
+  const card = $('#drawCard');
+  if (card) card.removeAttribute('aria-busy');
+}
 function drawFilters() {
   const f = S.draw.filters || {};
   return {
