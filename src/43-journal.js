@@ -21,6 +21,7 @@ function renderJournal() {
     kpi(t('journal.kpiSessions'), String(S.stats.ok), t('journal.kpiInterrupted', { n: S.stats.ko })));
   renderGoals();
   renderCarnetCard();
+  if (typeof renderGazetteCard === 'function') renderGazetteCard();
   if (typeof renderChallengesCard === 'function') renderChallengesCard();
   if (typeof renderRitualCards === 'function') renderRitualCards();
   renderWeekChart();
@@ -128,7 +129,8 @@ function renderHistory() {
     ul.append(h('li', {},
       h('div', { class: 'h-main' },
         h('span', { class: 'h-title' }, catDot(e.cat), displayName(e.name)),
-        h('span', { class: 'h-sub' }, whenLabel(e.at) + ' · ' + duration + src + (e.ok ? '' : ' · ' + reasonText(e)))),
+        h('span', { class: 'h-sub' }, whenLabel(e.at) + ' · ' + duration + src + (e.ok ? '' : ' · ' + reasonText(e))),
+        e.note ? h('span', { class: 'h-note' }, e.note) : null),
       moodBadge ? h('span', { class: 'h-right' }, moodBadge, val) : val));
   }
   const rest = S.history.length - historyLimit;

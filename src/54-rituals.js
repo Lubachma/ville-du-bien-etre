@@ -55,6 +55,29 @@ function moodPicker(entryId) {
   update();
   return box;
 }
+// Petit mot souvenir optionnel après une séance réussie : 1 ligne privée gardée dans le Journal et citée dans la Gazette.
+function sessionNotePicker(entryId) {
+  const entry = S.history.find(e => e.id === entryId && e.ok);
+  if (!entry) return null;
+  const input = h('input', { class: 'input', id: 'sessionNoteInput', type: 'text', maxlength: String(SESSION_NOTE_MAX), value: entry.note || '', placeholder: t('note.placeholder'), autocomplete: 'off' });
+  input.defaultValue = entry.note || '';
+  const status = h('span', { class: 'note session-note-status', 'aria-live': 'polite' }, entry.note ? t('note.saved') : '');
+  const save = (explicit = false) => {
+    const cleaned = cleanName(input.value, SESSION_NOTE_MAX);
+    if (!explicit && cleaned === (entry.note || '')) return;
+    if (!setSessionNote(entryId, cleaned)) return;
+    input.value = input.defaultValue = cleaned;
+    commit({ silent: true });
+    status.textContent = cleaned ? frTypo(t('note.saved')) : '';
+  };
+  input.addEventListener('blur', () => save(false));
+  input.addEventListener('change', () => save(false));
+  const form = h('form', { class: 'session-note', onsubmit: e => { e.preventDefault(); save(true); } },
+    h('label', { class: 'session-note-label', for: 'sessionNoteInput' }, t('note.label')),
+    h('div', { class: 'session-note-row' }, input, h('button', { class: 'btn btn-secondary btn-sm', type: 'submit' }, t('note.save'))),
+    status);
+  return form;
+}
 
 // La carte des moments difficiles, rangée par « Merci » pour 7 jours sur cet appareil.
 const MOOD_SUPPORT_PAUSE = 7 * 864e5;

@@ -33,8 +33,9 @@ function shareNameBytes(state) {
   return out;
 }
 // Code d'une ville. Octets : version, taille, longueur du nom puis le nom, les 6 octets de l'identifiant, le nombre
-// d'éléments, puis 3 octets par élément (rang dans SHARE_ITEMS, x << 4 | y, niveau << 3 | étape), enfin les fleurs du Grand
-// Arbre, un bit par domaine — à zéro sans Grand Arbre en fleurs, pour ne rien dire de plus que ce que la ville montre.
+// d'éléments, puis 3 octets par élément (rang dans SHARE_ITEMS, x << 4 | y, niveau << 3 | étape), les fleurs du Grand
+// Arbre (un bit par domaine), puis un octet optionnel (absent si compagnon masqué/absent et île prairie) :
+// espèce du compagnon (2 bits) | paysage d'île (2 bits) | accessoire du compagnon (4 bits).
 function encodeCity(state = S) {
   const id = state === S ? ensureShareId() : SHARE_ID.test(state.shareId || '') ? state.shareId : '000000000000';
   const tiles = state.city.tiles.filter(tile => SHARE_ITEMS.includes(tile.item)), name = shareNameBytes(state);
@@ -43,6 +44,12 @@ function encodeCity(state = S) {
   const bytes = [SHARE_VERSION, state.city.size, name.length, ...name, ...id.match(/../g).map(hex => parseInt(hex, 16)), tiles.length];
   for (const tile of tiles) bytes.push(SHARE_ITEMS.indexOf(tile.item), (tile.x << 4) | tile.y, (buildingLevelInfo(tile.item, state).level << 3) | (tile.stage || 0));
   bytes.push(flowers);
+  const c = state.companion && (!state.settings || state.settings.companionShown !== false) ? state.companion : null;
+  const sp = c ? Math.max(0, COMPANION_SPECIES.indexOf(c.species) + 1) : 0;
+  const wr = sp ? Math.max(0, COMPANION_WEAR.indexOf(c.wear) + 1) : 0;
+  const isl = Math.max(0, ISLANDS.indexOf((state.personal && state.personal.island) || 'meadow'));
+  const extra = (sp << 6) | (isl << 4) | (wr & 15);
+  if (extra) bytes.push(extra);
   return toBase64url(bytes);
 }
 // Ville lue dans un code, ou null s'il n'est pas lisible (jamais d'erreur). Les éléments inconnus, hors du terrain ou en
@@ -71,7 +78,15 @@ function decodeCity(code) {
     }
     const bits = next(), flowers = CAT_ORDER.filter((cat, i) => bits & (1 << i));
     for (const tile of tiles) if (tile.item === 'grandarbre') tile.flowers = flowers;
-    return { id, name, size, tiles, flowers };
+    const out = { id, name, size, tiles, flowers };
+    if (at < bytes.length) {
+      const extra = next(), sp = extra >> 6, isl = (extra >> 4) & 3, wr = extra & 15;
+      if (sp >= 1 && sp <= COMPANION_SPECIES.length) {
+        out.companion = { species: COMPANION_SPECIES[sp - 1], wear: wr >= 1 && wr <= COMPANION_WEAR.length ? COMPANION_WEAR[wr - 1] : '' };
+      }
+      if (isl >= 1 && isl < ISLANDS.length) out.island = ISLANDS[isl];
+    }
+    return out;
   } catch (e) { return null; }
 }
 const shareLink = code => location.origin + location.pathname + '#ville=' + code;

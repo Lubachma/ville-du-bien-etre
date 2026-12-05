@@ -136,32 +136,130 @@
 .res-companion-text { display: grid; gap: 6px; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
 .res-companion-text p { margin: 0; }
 .res-companion-time { font-weight: 700; }
-/* Respiration guidée : à l'inspiration, le compagnon (ou un disque léger, sans compagnon visible) grandit en 5 s, puis rétrécit ;
+/* Respiration guidée : à l'inspiration, le compagnon (ou un disque léger, sans compagnon visible) grandit sur --breath-dur, puis rétrécit ;
    « Inspire » et « Expire » apparaissent en fondu. Avec les mouvements réduits, rien ne grandit. */
 .breath-disc {
   position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
   background: color-mix(in oklab, var(--c, var(--accent)) 16%, transparent);
-  transform: translate(-50%, -50%) scale(.8); opacity: 0; transition: transform 5s ease-in-out, opacity .6s ease;
+  transform: translate(-50%, -50%) scale(.8); opacity: 0; transition: transform var(--breath-dur, 5s) ease-in-out, opacity .6s ease;
 }
 .ring-wrap.breathing .breath-disc { opacity: 1; }
 .ring-wrap.breathing.inhale .breath-disc { transform: translate(-50%, -50%) scale(1.15); }
-#sessCompanion { transition: transform 5s ease-in-out; }
+.ring-wrap.breathing.inhale-partial .breath-disc { transform: translate(-50%, -50%) scale(1.0); }
+#sessCompanion { transition: transform var(--breath-dur, 5s) ease-in-out; }
 .ring-wrap.breathing.inhale #sessCompanion { transform: scale(1.12); }
+.ring-wrap.breathing.inhale-partial #sessCompanion { transform: scale(1.06); }
+.breath-readout { display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; }
 .breath-word { font-size: 16px; font-weight: 700; color: var(--ink-2); }
+.breath-cue { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ring-wrap.breathing .timer { font-size: clamp(44px, 13vw, 60px); line-height: 1; }
 #breathBtn[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
 /* Un nom long passe à la ligne : le bouton de respiration (et ceux de la colonne du pied de séance) reste dans l'écran. */
-#breathBtn { white-space: normal; overflow-wrap: anywhere; }
+#breathBtn, #breathPatternBtn { white-space: normal; overflow-wrap: anywhere; }
 .sess-foot .btn { min-width: 0; }
 /* Réglages : une étiquette longue (« Afficher » et le nom du compagnon) passe à la ligne, l'interrupteur reste à côté. */
 .setting-row .setting-label { min-width: 0; overflow-wrap: anywhere; }
+.setting, .settings-section, .field, .select { min-width: 0; }
 .breath-word.fresh { animation: breath-word .8s ease; }
 @keyframes breath-word { from { opacity: 0; } to { opacity: 1; } }
+
+/* Étape 7 : pratiques guidées, cadences de respiration, mixage d'ambiance. */
+.guided-families { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.guided-tile {
+  display: grid; align-content: start; gap: 3px; min-width: 0; padding: 10px 10px; text-align: left;
+  border: 1px solid var(--line); border-left: 3px solid var(--c, var(--accent)); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, transform .12s ease;
+}
+.guided-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.guided-tile:active { transform: scale(.98); }
+.guided-tile strong { font-size: 14.5px; line-height: 1.25; overflow-wrap: break-word; }
+.guided-tile .note { margin: 0; font-size: 12px; line-height: 1.3; overflow-wrap: break-word; }
+.breath-patterns { display: grid; gap: 8px; margin: 10px 0 14px; }
+.breath-pattern-opt {
+  display: grid; gap: 2px; min-width: 0; padding: 10px 12px; text-align: left;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.breath-pattern-opt[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.breath-pattern-opt strong { font-size: 14.5px; line-height: 1.25; }
+.breath-pattern-opt .note { margin: 0; color: var(--ink-2); font-size: 12.5px; line-height: 1.35; }
+.practice-details { margin: 10px 0 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.practice-details summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--ink-2); }
+.practice-preview { margin: 8px 0 2px; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.practice-guide {
+  width: 100%; max-width: 360px; box-sizing: border-box; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  display: grid; gap: 6px; text-align: left;
+}
+.pg-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.pg-step { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.pg-title { font-size: 14.5px; color: var(--ink); }
+.pg-text { margin: 0; font-size: 13.5px; line-height: 1.42; color: var(--ink-2); }
+.pg-meter { height: 4px; margin-top: 2px; }
+.ambience-mix-row { margin-top: 8px; align-items: end; }
+.ambience-mix-row .field, .ambience-mix-row .select { min-width: 0; }
+@media (max-width: 390px) {
+  .ambience-mix-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Étape 7 : paysages d'île et timelapse de la ville. */
+.island-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 6px; }
+.island-opt {
+  display: flex; align-items: center; gap: 9px; min-width: 0; padding: 9px 10px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink);
+  font-size: 13.5px; font-weight: 700; cursor: pointer; text-align: left;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.island-opt[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.island-swatch { width: 22px; height: 22px; border-radius: 50%; flex: none; border: 1px solid rgba(0, 0, 0, .14); }
+.island-meadow { background: linear-gradient(135deg, #98cc7a 52%, #b89a72 52%); }
+.island-coast { background: linear-gradient(135deg, #6dc4d6 45%, #e7d5a8 45%); }
+.island-alpine { background: linear-gradient(135deg, #e5eff4 48%, #76808b 48%); }
+.island-clouds { background: linear-gradient(135deg, #9dc59c 48%, #eef4fa 48%); }
+.timelapse-canvas { display: block; width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.timelapse-caption { margin: 10px 0 6px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); text-align: center; }
+.timelapse-range { width: 100%; margin: 4px 0 10px; accent-color: var(--accent); }
+.timelapse-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* Étape 7 : caresser son compagnon. */
+.companion-pettable { cursor: pointer; }
+.companion-pet-row { display: grid; justify-items: center; gap: 4px; margin: 2px 0 6px; }
+.companion-pet-status { margin: 0; min-height: 1.3em; text-align: center; overflow-wrap: anywhere; }
+
+/* Étape 7 : petit mot souvenir de séance. */
+.session-note {
+  width: 100%; max-width: 340px; box-sizing: border-box; margin: 4px 0 2px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; text-align: left;
+}
+.session-note-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.session-note-row { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
+.session-note-row .input { flex: 1; min-width: 0; }
+.session-note-row .btn { flex: none; }
+.session-note-status { margin: 0; font-size: 12px; min-height: 1em; }
+.history .h-note { font-size: 12.5px; color: var(--ink-2); font-style: italic; margin-top: 2px; overflow-wrap: anywhere; }
+
+/* Étape 7 : La Gazette de ta ville. */
+.gazette-card .gazette-issue { margin: 2px 0 6px; }
+.gazette-card .gazette-lead { margin: 0; font-family: var(--font-display); font-size: 15.5px; line-height: 1.32; color: var(--ink); overflow-wrap: anywhere; }
+.gazette-paper { display: grid; gap: 12px; margin-bottom: 14px; }
+.gazette-masthead { padding: 8px 0 12px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); text-align: center; }
+.gazette-kicker { margin: 0 0 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.gazette-headline { margin: 0; font-family: var(--font-display); font-size: 20px; line-height: 1.26; color: var(--ink); overflow-wrap: anywhere; }
+.gazette-stories { display: grid; gap: 10px; }
+.gazette-story { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); display: grid; gap: 4px; }
+.gazette-story p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.gazette-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+.gazette-colophon { margin: 2px 0 0; text-align: center; font-style: italic; }
+
 @media (hover: hover) {
   .mood-face:hover:not([aria-checked="true"]) { background: var(--surface); border-color: var(--ink-2); }
-  .companion-choice button:hover:not([aria-checked="true"]), .companion-wardrobe button:hover:not([disabled]):not([aria-checked="true"]) { background: var(--surface-2); }
+  .companion-choice button:hover:not([aria-checked="true"]), .companion-wardrobe button:hover:not([disabled]):not([aria-checked="true"]),
+  .guided-tile:hover, .breath-pattern-opt:hover:not([aria-checked="true"]), .island-opt:hover:not([aria-checked="true"]) { background: var(--surface-2); }
 }
 @media (prefers-reduced-motion: reduce) {
   .breath-disc, #sessCompanion { transition: none; }
-  .ring-wrap.breathing.inhale .breath-disc { transform: translate(-50%, -50%) scale(.8); }
-  .ring-wrap.breathing.inhale #sessCompanion { transform: none; }
+  .ring-wrap.breathing.inhale .breath-disc, .ring-wrap.breathing.inhale-partial .breath-disc { transform: translate(-50%, -50%) scale(.8); }
+  .ring-wrap.breathing.inhale #sessCompanion, .ring-wrap.breathing.inhale-partial #sessCompanion { transform: none; }
 }

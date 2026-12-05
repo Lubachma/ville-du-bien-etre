@@ -26,7 +26,7 @@ function defaultState() {
     v: 2, createdAt: now, updatedAt: 0, revision: '',
     coins: 5e6, earned: 0,
     settings: { grace: 10, keepAwake: true, sound: true, theme: 'auto', lang: 'auto', restDays: 2, weekStart: 'mon', hideStreak: false, soundType: 'chime', soundVolume: 'normal', vibrate: true, sky: 'time', hemisphere: 'auto', ambient: true, rituals: true, challenges: true, mood: true,
-      ambience: 'none', ambienceVolume: 'normal', townWishes: true, companionShown: true, breathing: false },
+      ambience: 'none', ambienceVolume: 'normal', ambience2: 'none', ambience2Volume: 'soft', townWishes: true, companionShown: true, breathing: false, breathPattern: '5-5', breathTone: false },
     clock: { tz: currentTz(), maxSeen: now, lastDay: '' },
     activities: [
       { id: uid(), name: t('tpl.act.reading'), cat: 'esprit', min: 10 },
@@ -48,7 +48,7 @@ function defaultState() {
     ],
     draw: { pool: 'wishes', current: null, rerolls: 0, filters: { maxMin: 0, energy: 'any', place: 'any' } },
     goals: { minutes: 60, days: 3, cat: 'all', building: '' },
-    personal: { name: '' }, routines: [], routineRun: null, pauses: [], achievements: {}, sets: {}, visits: {}, gifts: {}, seasons: {},
+    personal: { name: '', island: 'meadow' }, routines: [], routineRun: null, pauses: [], achievements: {}, sets: {}, visits: {}, gifts: {}, seasons: {},
     challenges: { week: '', swapped: -1 }, postcards: {}, rituals: { week: '', month: '', year: '' }, shareId: '', townWish: null, companion: null, companionLater: 0,
     city: {
       size: 7,
@@ -118,8 +118,10 @@ function cleanHistory(e) {
     routineRunId: str(e.routineRunId, 40), routineStep: int(e.routineStep, 0, 5, 0),
     returnPct: int(e.returnPct, 0, 50, 0),
   };
-  // Humeur notée après la séance, de 1 à 5 ; absente sinon.
+  // Humeur notée après la séance, de 1 à 5 ; petit mot souvenir privé (80 caractères au plus) ; absents sinon.
   if (Number.isInteger(e.mood) && e.mood >= 1 && e.mood <= 5) out.mood = e.mood;
+  const note = cleanName(e.note, SESSION_NOTE_MAX);
+  if (note) out.note = note;
   if (!out.ok) {
     out.reward = 0;
     out.reason = ['away', 'closed', 'abandon'].includes(e.reason) ? e.reason : 'abandon';
@@ -154,6 +156,9 @@ function cleanActive(a) {
   // Respiration guidée de cette séance seulement (la première séance de l'accueil) : un booléen, et pas de clé pour les autres séances,
   // qui suivent le réglage de la personne. Un « non » est un choix : il est gardé.
   if (typeof a.breathing === 'boolean') active.breathing = a.breathing;
+  // Pratique guidée optionnelle (méditation, relaxation, yoga, yoga nidra) et cadence propre : conservées seulement si reconnues.
+  if (typeof a.practice === 'string' && typeof GUIDED_PRACTICES !== 'undefined' && own(GUIDED_PRACTICES, a.practice)) active.practice = a.practice;
+  if (typeof a.breathPattern === 'string' && own(BREATH_PATTERNS, a.breathPattern)) active.breathPattern = a.breathPattern;
   return active;
 }
 
@@ -186,12 +191,16 @@ function normalize(raw) {
     ambient: st.ambient !== false,
     // Rituels : bilans qui s'ouvrent d'eux-mêmes, défis de la semaine, humeur après une séance.
     rituals: st.rituals !== false, challenges: st.challenges !== false, mood: st.mood !== false,
-    // Harmonie et ambiance : son pendant les séances (aucun par défaut) et son volume, souhaits des habitants.
+    // Harmonie et ambiance : son pendant les séances (aucun par défaut), seconde ambiance optionnelle et volumes, souhaits des habitants.
     ambience: AMBIENCES.includes(st.ambience) ? st.ambience : 'none',
     ambienceVolume: own(SOUND_GAIN, st.ambienceVolume) ? st.ambienceVolume : 'normal',
+    ambience2: AMBIENCE_MIX.includes(st.ambience2) ? st.ambience2 : 'none',
+    ambience2Volume: own(SOUND_GAIN, st.ambience2Volume) ? st.ambience2Volume : 'soft',
     townWishes: st.townWishes !== false,
-    // Compagnon : affiché par défaut ; respiration guidée des séances Calme, éteinte par défaut.
+    // Compagnon : affiché par défaut ; respiration guidée des séances Calme, éteinte par défaut (cadence 5-5).
     companionShown: st.companionShown !== false, breathing: st.breathing === true,
+    breathPattern: own(BREATH_PATTERNS, st.breathPattern) ? st.breathPattern : '5-5',
+    breathTone: st.breathTone === true,
   };
   s.pauses = Array.isArray(raw.pauses) ? raw.pauses
     .filter(p => p && typeof p === 'object' && isDayKey(p.from) && (p.to === '' || (isDayKey(p.to) && p.to >= p.from)))
@@ -229,7 +238,8 @@ function normalize(raw) {
   } };
   const goals = obj(raw.goals);
   s.goals = { minutes: int(goals.minutes, 5, 1260, 60), days: int(goals.days, 1, 7, 3), cat: isCat(goals.cat) ? goals.cat : 'all', building: isItem(goals.building) ? goals.building : '' };
-  s.personal = { name: cleanName(obj(raw.personal).name, 40) };
+  const pers = obj(raw.personal);
+  s.personal = { name: cleanName(pers.name, 40), island: ISLANDS.includes(pers.island) ? pers.island : 'meadow' };
   if (Array.isArray(raw.routines)) {
     const ids = new Set();
     s.routines = raw.routines.slice(0, 20).filter(r => r && typeof r === 'object' && str(r.name, 40) && Array.isArray(r.activityIds)).map(r => ({ id: idOf(r.id), name: str(r.name, 40), activityIds: r.activityIds.filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)).slice(0, 6) })).filter(r => !ids.has(r.id) && ids.add(r.id));
@@ -548,11 +558,15 @@ function merge3(B, L, R) {
       M.history[M.history.findIndex(entry => entry.id === e.id)] = clone(e);
     }
   }
-  // Humeur d'une séance : celle que L a notée ou changée gagne, même pour une séance que B connaissait déjà.
+  // Humeur et petit mot souvenir d'une séance : ce que L a noté ou changé gagne, même pour une séance que B connaissait déjà.
   const baseMood = new Map(B.history.map(e => [e.id, e.mood]));
+  const baseNote = new Map(B.history.map(e => [e.id, e.note || '']));
   for (const e of L.history) {
-    const twin = e.mood !== baseMood.get(e.id) && M.history.find(entry => entry.id === e.id);
-    if (twin && e.mood) twin.mood = e.mood; else if (twin) delete twin.mood;
+    const prevNote = baseNote.get(e.id) || '';
+    const twin = (e.mood !== baseMood.get(e.id) || (e.note || '') !== prevNote) && M.history.find(entry => entry.id === e.id);
+    if (!twin) continue;
+    if (e.mood !== baseMood.get(e.id)) { if (e.mood) twin.mood = e.mood; else delete twin.mood; }
+    if ((e.note || '') !== prevNote) { if (e.note) twin.note = e.note; else delete twin.note; }
   }
   M.history.sort((a, b) => b.at - a.at);
   M.history = M.history.slice(0, HISTORY_MAX);

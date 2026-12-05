@@ -225,15 +225,27 @@ const WISH_LIKES = {
   foyer: ['fleurs', 'haie', 'banc', 'potager'], esprit: ['banc', 'arbre', 'livres', 'lanterne'], corps: ['arbre', 'fanions', 'banc', 'fleurs'],
   calme: ['cerisier', 'etang', 'pasjaponais', 'lanterne'], crea: ['lampadaire', 'fanions', 'statue', 'fleurs'],
 };
-// Ambiances sonores pendant les séances (51-ambience.js) ; « none » par défaut.
-const AMBIENCES = ['none', 'rain', 'waves', 'fire', 'wind', 'brown'];
+// Paysages de l'île (personnalisation de la ville, 35-city.js).
+const ISLANDS = ['meadow', 'coast', 'alpine', 'clouds'];
+// Ambiances sonores pendant les séances (51-ambience.js) ; « none » par défaut, « weather » suit la météo de la ville.
+const AMBIENCES = ['none', 'rain', 'waves', 'fire', 'wind', 'brown', 'stream', 'crickets', 'weather'];
+const AMBIENCE_MIX = ['none', 'rain', 'waves', 'fire', 'wind', 'brown', 'stream', 'crickets'];
 // Compagnon : trois animaux, dix niveaux de complicité (minutes de séances ensemble), neuf accessoires (COMPANION_WEAR[i] au
-// niveau i + 2), un nom de 20 caractères au plus ; respiration guidée des séances Calme : 5 s pour inspirer, 5 s pour expirer.
+// niveau i + 2), un nom de 20 caractères au plus ; cadences de respiration guidée des séances Calme (5-5 par défaut).
 const COMPANION_SPECIES = ['lapin', 'marmotte', 'ourson'];
 const COMPANION_LEVELS = [0, 20, 60, 120, 240, 420, 660, 960, 1320, 1800];
 const COMPANION_WEAR = ['echarpe', 'bonnet', 'lunettes', 'couronne', 'noeud', 'paille', 'sac', 'casque', 'cape'];
 const COMPANION_NAME_MAX = 20;
 const BREATH_MS = 5000;
+const BREATH_PATTERN_ORDER = ['5-5', '4-6', '4-4-4-4', '4-7-8', '2-1-6'];
+const BREATH_PATTERNS = {
+  '5-5': [['in', 5], ['out', 5]],
+  '4-6': [['in', 4], ['out', 6]],
+  '4-4-4-4': [['in', 4], ['hold', 4], ['out', 4], ['rest', 4]],
+  '4-7-8': [['in', 4], ['hold', 7], ['out', 8]],
+  '2-1-6': [['in', 2], ['in2', 1], ['out', 6]],
+};
+const SESSION_NOTE_MAX = 80;
 const SOUTH_TZ = ['Australia/', 'Antarctica/', 'America/Argentina/', 'Pacific/Auckland', 'Pacific/Chatham', 'Pacific/Fiji', 'Pacific/Tongatapu',
   'Pacific/Noumea', 'Pacific/Port_Moresby', 'America/Santiago', 'America/Punta_Arenas', 'America/Sao_Paulo', 'America/Montevideo', 'America/Asuncion',
   'America/La_Paz', 'America/Lima', 'Africa/Johannesburg', 'Africa/Maputo', 'Africa/Harare', 'Africa/Lusaka', 'Africa/Windhoek', 'Africa/Gaborone',

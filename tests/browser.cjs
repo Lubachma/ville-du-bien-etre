@@ -91,7 +91,7 @@ async function chooseSession(page, { mode = 'free', activity = 'Méditation', du
       else await context.setOffline(false);
       await page.locator('#ctaStart').click();
       assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Activités');
-      await page.getByRole('button', { name: /^Méditation/ }).click();
+      await page.locator('#actsGrid').getByRole('button', { name: /^Méditation/ }).click();
       await page.getByRole('radio', { name: '5 min', exact: true }).click();
       await page.getByRole('radio', { name: '5 min', exact: true }).press('ArrowRight');
       assert.equal(await page.getByRole('radio', { name: '10 min', exact: true }).getAttribute('aria-checked'), 'true');

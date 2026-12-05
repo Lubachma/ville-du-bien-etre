@@ -65,7 +65,7 @@ async function runSettings(browser, baseURL) {
       await page.locator('#sheetClose').click();
       await page.clock.install();
       await page.locator('[data-tab="activites"]').click();
-      await page.getByRole('button', { name: /^Méditation/ }).click();
+      await page.locator('#actsGrid').getByRole('button', { name: /^Méditation/ }).click();
       await page.getByRole('radio', { name: '5 min', exact: true }).click();
       await page.getByRole('radio', { name: 'Activité libre', exact: true }).click();
       await page.getByRole('button', { name: /^Commencer/ }).click();

@@ -128,23 +128,57 @@ function keepScreenOn() {
 
 /* Son de fin : préparé au moment du tap (sur iPhone, le son n'est permis qu'après un geste),
    joué quand le chrono arrive au bout, puis mis en veille jusqu'à la session suivante.
-   Chaque son : notes [départ s, fréquence Hz], harmoniques [multiple, volume], durée d'extinction s. */
+   Synthèse acoustique chaleureuse : filtre passe-bas doux, légers battements naturels et réverbération stéréo.
+   Chaque son : notes [départ s, fréquence Hz, panoramique], harmoniques [multiple, volume, dérive Hz, attaque s], extinction s. */
 const SOUNDS = {
-  chime: { notes: [[0, 784], [.38, 1047]], partials: [[1, .2], [2.76, .05], [5.4, .02]], decay: 1.9 },
-  bowl: { notes: [[0, 220]], partials: [[1, .26], [2.71, .07], [5.2, .025]], decay: 4 },
-  bells: { notes: [[0, 1319], [.16, 1568], [.32, 2093]], partials: [[1, .14], [3, .03]], decay: .6 },
+  chime: { notes: [[0, 523.25, -.25], [.22, 659.25, .2], [.44, 783.99, -.1], [.66, 1046.5, .15]],
+    partials: [[1, .14, 0, .018], [1, .07, 1.1, .024], [2, .05, .4, .016], [2.76, .028, 0, .012], [5.4, .009, 0, .008]], decay: 2.3, cutoff: 3600 },
+  bowl: { notes: [[0, 220, 0]],
+    partials: [[1, .16, -.75, .075], [1, .16, .75, .085], [2.71, .065, -1.1, .06], [2.71, .045, 1.1, .07], [5.18, .018, .6, .045]], decay: 4.5, cutoff: 2600 },
+  bells: { notes: [[0, 1046.5, -.3], [.16, 1318.51, .25], [.32, 1567.98, -.15], [.48, 2093, .2]],
+    partials: [[1, .11, 0, .012], [1, .05, 1.6, .015], [2.01, .035, 0, .01], [3, .016, 0, .008]], decay: 1.1, cutoff: 4800 },
 };
 const Chime = {
   ctx: null,
   idle: 0,
+  reverb: null,
+  reverbCtx: null,
+  // Réverbération stéréo chaleureuse par convolution (1,6 s, filtrée dans les aigus), construite une seule fois par contexte.
+  bus(c) {
+    if (!c) return null;
+    if (!c.createConvolver || !c.createBuffer || !c.sampleRate) return c.destination;
+    if (this.reverb && this.reverbCtx === c) return this.reverb;
+    try {
+      const rate = c.sampleRate, len = Math.floor(rate * 1.6), ir = c.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / len, env = Math.pow(1 - t, 2.7) * Math.min(1, i / (rate * .018));
+          const white = Math.random() * 2 - 1;
+          lp += (white - lp) * (.28 - .2 * t);   // aigus qui s'adoucissent dans la queue de réverbération
+          d[i] = lp * env;
+        }
+      }
+      const input = c.createGain(), dry = c.createGain(), wet = c.createGain(), conv = c.createConvolver();
+      dry.gain.value = .82;
+      wet.gain.value = .32;
+      conv.buffer = ir;
+      input.connect(dry); dry.connect(c.destination);
+      input.connect(conv); conv.connect(wet); wet.connect(c.destination);
+      this.reverb = input; this.reverbCtx = c;
+      return input;
+    } catch (e) { return c.destination; }
+  },
   // force : l'aperçu des Réglages joue même si le son de fin est coupé.
   unlock(force) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if ((!S.settings.sound && !force) || !AC) return;
     try {
       clearTimeout(this.idle);
-      if (!this.ctx) {
+      if (!this.ctx || this.ctx.state === 'closed') {
         this.ctx = new AC();
+        this.reverb = null; this.reverbCtx = null;
         // Son interrompu pendant une séance (appel, Siri, verrouillage) : dès que son état change, page visible, la relance est demandée.
         this.ctx.onstatechange = () => { if (document.visibilityState === 'visible' && typeof resumeSound === 'function') resumeSound(); };
       }
@@ -160,38 +194,54 @@ const Chime = {
   play() {
     try { if (S.settings.vibrate && typeof navigator.vibrate === 'function') navigator.vibrate([160, 90, 160]); } catch (e) { /* pas de vibreur */ }
     if (!S.settings.sound) return;
-    this.rest(this.sound() + 500);    // la veille attend la fin du son : le bol s'éteint en 4 s
+    this.rest(this.sound() + 900);    // laisse aussi s'éteindre la queue de réverbération
   },
   // Aperçu dans les Réglages, pendant le geste : le son choisi, sans vibration.
   preview() {
     this.unlock(true);
     this.sound();
-    this.rest(5000);
+    this.rest(5800);
   },
   sound() {
     const c = this.ctx, def = SOUNDS[S.settings.soundType] || SOUNDS.chime, gain = SOUND_GAIN[S.settings.soundVolume] || 1;
     if (!c) return 0;
     try {
       if (c.state !== 'running') c.resume().catch(() => {});
-      const t0 = c.currentTime + .05;
-      for (const [dt, f] of def.notes) {
-        for (const [k, vol] of def.partials) {
+      const t0 = c.currentTime + .05, out = this.bus(c);
+      for (const [dt, f, pan = 0] of def.notes) {
+        let dest = out;
+        if (c.createStereoPanner && pan) {
+          const p = c.createStereoPanner();
+          p.pan.value = pan;
+          p.connect(out);
+          dest = p;
+        }
+        if (c.createBiquadFilter && def.cutoff) {
+          const flt = c.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(def.cutoff, t0 + dt);
+          if (flt.frequency.linearRampToValueAtTime) flt.frequency.linearRampToValueAtTime(Math.max(500, def.cutoff * .32), t0 + dt + def.decay);
+          flt.connect(dest);
+          dest = flt;
+        }
+        for (const [k, vol, detune = 0, attack = .015] of def.partials) {
           const o = c.createOscillator(), g = c.createGain();
-          o.frequency.value = f * k;
+          o.frequency.value = f * k + detune;
+          const tail = def.decay / Math.pow(k, .38);
           g.gain.setValueAtTime(.0001, t0 + dt);
-          g.gain.exponentialRampToValueAtTime(vol * gain, t0 + dt + .012);
-          g.gain.exponentialRampToValueAtTime(.0001, t0 + dt + def.decay);
+          g.gain.exponentialRampToValueAtTime(Math.min(.45, vol * gain), t0 + dt + attack);
+          g.gain.exponentialRampToValueAtTime(.0001, t0 + dt + tail);
           o.connect(g);
-          g.connect(c.destination);
+          g.connect(dest);
           o.start(t0 + dt);
-          o.stop(t0 + dt + def.decay + .1);
+          o.stop(t0 + dt + tail + .1);
         }
       }
     } catch (e) { /* pas de son ici */ }
     // Durée du son, jusqu'à l'extinction de sa dernière note (ms).
     return Math.round((.15 + Math.max(...def.notes.map(([dt]) => dt)) + def.decay) * 1000);
   },
-  // Pose dans la ville : un « plop » doux, puis une note qui monte quand on enchaîne les poses (gamme pentatonique).
+  // Pose dans la ville : un « plop » boisé doux, puis une note de marimba qui monte quand on enchaîne (gamme pentatonique).
   placeStep: 0,
   placeAt: 0,
   place(kind = 'build') {
@@ -207,26 +257,86 @@ const Chime = {
     const c = this.ctx, gain = SOUND_GAIN[S.settings.soundVolume] || 1;
     if (!c) return;
     try {
-      const t0 = c.currentTime + .02;
-      const tone = (freq, start, dur, vol, endFreq) => {
+      const t0 = c.currentTime + .02, dest = this.bus(c);
+      const tone = (freq, start, dur, vol, endFreq, type = 'sine') => {
         const o = c.createOscillator(), g = c.createGain();
-        o.type = 'sine';
+        o.type = type;
         o.frequency.setValueAtTime(freq, t0 + start);
         if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + start + dur);
         g.gain.setValueAtTime(.0001, t0 + start);
-        g.gain.exponentialRampToValueAtTime(vol * gain, t0 + start + .012);
+        g.gain.exponentialRampToValueAtTime(Math.min(.4, vol * gain), t0 + start + .012);
         g.gain.exponentialRampToValueAtTime(.0001, t0 + start + dur);
         o.connect(g);
-        g.connect(c.destination);
+        g.connect(dest);
         o.start(t0 + start);
         o.stop(t0 + start + dur + .05);
       };
-      if (building || kind === 'move') tone(330, 0, .14, .22, 150);
-      if (building) tone(PENTATONIC[this.placeStep], .08, .5, .12);
-      if (kind === 'inaugurate') [2, 4, 6].forEach((n, i) => tone(PENTATONIC[n], i * .12, .7, .12));
-      if (kind === 'set') [5, 7].forEach((n, i) => tone(PENTATONIC[n], i * .1, .6, .1));
+      if (building || kind === 'move') tone(290, 0, .13, .18, 135, 'triangle');
+      if (building) { tone(PENTATONIC[this.placeStep], .06, .52, .11); tone(PENTATONIC[this.placeStep] * 2, .06, .18, .03); }
+      if (kind === 'inaugurate') [2, 4, 6, 7].forEach((n, i) => { tone(PENTATONIC[n], i * .12, .85, .1); tone(PENTATONIC[n] * 2, i * .12, .3, .025); });
+      if (kind === 'set') [5, 7].forEach((n, i) => { tone(PENTATONIC[n], i * .1, .65, .09); tone(PENTATONIC[n] * 2, i * .1, .22, .02); });
     } catch (e) { /* pas de son ici */ }
-    this.rest(3000);
+    this.rest(3500);
+  },
+  // Petits sons doux des interactions dans la ville (compagnon caressé, eau, feuillage, horloge, étoile filante).
+  toy(kind) {
+    if (!S.settings.sound) return;
+    this.unlock();
+    const c = this.ctx, gain = SOUND_GAIN[S.settings.soundVolume] || 1;
+    if (!c) return;
+    try {
+      const t0 = c.currentTime + .015, dest = this.bus(c);
+      const tone = (freq, start, dur, vol, endFreq, type = 'sine') => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t0 + start);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + start + dur);
+        g.gain.setValueAtTime(.0001, t0 + start);
+        g.gain.exponentialRampToValueAtTime(Math.min(.3, vol * gain), t0 + start + .012);
+        g.gain.exponentialRampToValueAtTime(.0001, t0 + start + dur);
+        o.connect(g); g.connect(dest);
+        o.start(t0 + start); o.stop(t0 + start + dur + .05);
+      };
+      if (kind === 'pet') { tone(523.25, 0, .18, .09, 659.25); tone(783.99, .1, .28, .08, 880); }
+      else if (kind === 'water') { tone(680, 0, .14, .09, 1280); tone(920, .09, .16, .05, 1480); }
+      else if (kind === 'clock') { tone(440, 0, 1.4, .12); tone(880, 0, .7, .04); tone(554.37, .35, 1.3, .1); }
+      else if (kind === 'star') { [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, i * .06, .45, .045)); }
+      else if (kind === 'leaf') { tone(420, 0, .12, .05, 310, 'triangle'); tone(620, .06, .16, .035, 480); }
+      else tone(587.33, 0, .25, .07, 659.25);
+    } catch (e) { /* pas de son ici */ }
+    this.rest(3200);
+  },
+  // Repère sonore très doux (respiration / étapes de méditation, yoga, yoga nidra) pour pratiquer les yeux fermés.
+  cue(phase, force) {
+    if (!force && !S.settings.breathTone) return;
+    if (force) this.unlock(true);
+    const c = this.ctx, gain = (SOUND_GAIN[S.settings.soundVolume] || 1) * .55;
+    if (!c) return;
+    const play = () => {
+      if (this.ctx !== c || c.state !== 'running') return;
+      try {
+        const t0 = c.currentTime + .015, dest = this.bus(c);
+        const soft = (f1, f2, dur, vol) => {
+          const o = c.createOscillator(), g = c.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f1, t0);
+          if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+          g.gain.setValueAtTime(.0001, t0);
+          g.gain.exponentialRampToValueAtTime(Math.min(.22, vol * gain), t0 + .06);
+          g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+          o.connect(g); g.connect(dest);
+          o.start(t0); o.stop(t0 + dur + .08);
+        };
+        if (phase === 'in') soft(392, 440, .65, .08);
+        else if (phase === 'in2') soft(440, 523.25, .38, .065);
+        else if (phase === 'out') soft(392, 293.66, .85, .08);
+        else if (phase === 'hold' || phase === 'rest') soft(523.25, 523.25, .42, .045);
+        else { soft(293.66, 293.66, 1.5, .1); soft(587.33, 587.33, .9, .035); }   // transition d'étape (micro-bol)
+      } catch (e) { /* pas de son ici */ }
+      if (force) this.rest(3400);
+    };
+    if (c.state === 'running') play();
+    else if (force && c.resume) c.resume().then(play, () => {});
   },
   // Hors session, le son est mis en veille (batterie) ; le prochain tap le réveille.
   rest(delay) {
@@ -240,8 +350,8 @@ async function beginSession(o) {
   const st = settledState();
   if (st === 'elsewhere' || st === 'resume') { toast(t('session.alreadyRunning')); checkActive(); return; }
   beginning = true;
-  // Encore dans le geste : plus tard, le son serait refusé. Une ambiance choisie ouvre le son même si le son de fin est coupé.
-  Chime.unlock(S.settings.ambience !== 'none');
+  // Encore dans le geste : plus tard, le son serait refusé. Une ambiance ou un repère sonore ouvre le son même si le son de fin est coupé.
+  Chime.unlock(S.settings.ambience !== 'none' || (S.settings.ambience2 && S.settings.ambience2 !== 'none') || S.settings.breathTone === true);
   try {
     const wake = o.mode === 'free' ? 'free' : await acquireWake();
     if (wake !== 'on' && wake !== 'free' && !wakeAcked()) { openWakeWarning(o, wake); return; }
@@ -311,6 +421,8 @@ function startSessionLocked(o, resume) {
       dev: Store.device, draw: o.draw || null, drawRerolls: o.drawRerolls || 0,
       routineRunId: o.routineRunId || '', routineStep: o.routineStep || 0,
       breathing: o.breathing,   // la respiration propre à cette séance (voir cleanActive) ; absente, le réglage de la personne décide
+      practice: o.practice || '',
+      breathPattern: o.breathPattern || '',
     });
   } else if (S.active) {
     S.active.owner = Store.tab;
@@ -353,8 +465,8 @@ function startSessionLocked(o, resume) {
   writeBeat();
   tick();
   if (typeof Ambience !== 'undefined' && run) Ambience.start();
-  // Séance reprise (une Activité libre rouverte) : le son ne s'ouvre qu'au toucher, et le son de fin doit être prêt, même sans ambiance.
-  if (resume && run && S.settings.sound && typeof armSoundGesture === 'function') armSoundGesture();
+  // Séance reprise (une Activité libre rouverte) : le son ne s'ouvre qu'au toucher, et le son de fin / repère doit être prêt, même sans ambiance.
+  if (resume && run && (S.settings.sound || S.settings.breathTone) && typeof armSoundGesture === 'function') armSoundGesture();
   return true;
 }
 function persistRun(force = false) {
@@ -380,6 +492,8 @@ function showRun(a) {
   $('#strictBtn').hidden = a.mode === 'free';   // bloquer le téléphone n'a de sens qu'en concentration
   if (typeof renderAmbienceButton === 'function') renderAmbienceButton();
   if (typeof renderSessionCompanion === 'function') renderSessionCompanion(a);
+  if (typeof resetPracticeGuide === 'function') resetPracticeGuide();
+  if (typeof updatePracticeGuide === 'function') updatePracticeGuide(a, run ? run.elapsed : 0, run ? run.totalMs : a.min * 60000);
   if ($('#abandonBtn') && $('#abandonBtn').resetTwoStep) $('#abandonBtn').resetTwoStep();
   $('#sessAlert').hidden = true;
   $('#ringFill').style.strokeDasharray = String(RING);
@@ -403,6 +517,7 @@ function renderTimer(force) {
   run.lastSec = sec;
   $('#timer').textContent = pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
   $('#ringFill').style.strokeDashoffset = String(RING * (1 - clamp(run.elapsed / run.totalMs, 0, 1)));
+  if (typeof updatePracticeGuide === 'function' && run.active && run.active.practice) updatePracticeGuide(run.active, run.elapsed, run.totalMs);
 }
 function present() {
   if (document.visibilityState === 'hidden') return false;
@@ -509,7 +624,9 @@ function endRun() {
   // fenêtre se ferme : restée ouverte sur l'écran de fin, un choix y relancerait des boucles que rien n'arrêterait.
   if (typeof Ambience !== 'undefined') Ambience.stop();
   if (typeof closeAmbienceSheet === 'function') closeAmbienceSheet();
+  if (typeof closeBreathPatternSheet === 'function') closeBreathPatternSheet();
   if (typeof stopSessionCompanion === 'function') { stopSessionCompanion(); stopBreathing(); }
+  if (typeof resetPracticeGuide === 'function') resetPracticeGuide();
   if ($('#abandonBtn') && $('#abandonBtn').resetTwoStep) $('#abandonBtn').resetTwoStep();
   Chime.rest(3000);
   run = null;
@@ -631,6 +748,7 @@ function abandon() { failSession('abandon', 0); }
 
 function closeSession() {
   $('#session').hidden = true;
+  if ($('#sessResult')) $('#sessResult').replaceChildren();
   updateInert();
   renderAll();
   const tab = $('.tab[aria-current="page"]');
@@ -684,6 +802,7 @@ function showSuccess(a, total, fresh, earned = [], challenges = [], companion = 
       ...challenges.map(ch => h('div', { class: 'res-unlock' }, h('span', { class: 'ach-badge', 'aria-hidden': 'true' }, icon('check')),
         h('span', {}, t('chal.done', { text: challengeText(ch), coins: fmt(GIFTS.challenge) })))),
       ...(S.settings.mood === false ? [] : [moodPicker(a.id)]),
+      typeof sessionNotePicker === 'function' ? sessionNotePicker(a.id) : null,
       h('div', { class: 'res-actions' },
         h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => { closeSession(); go('ville'); openShop(); } }, icon('build'), t('city.build')),
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { closeSession(); go('ville'); } }, t('result.backToCity')))].filter(Boolean));
@@ -707,7 +826,7 @@ function showFail(a, reason, awayMs, elapsed) {
       h('p', {}, why),
       h('p', { class: 'note' }, a.draw ? t('result.noCoinsDraw') : t('result.noCoins')),
       h('div', { class: 'res-actions' },
-        h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => { closeSession(); if (a.draw && S.draw.current && S.draw.current.id === a.draw.id) acceptDraw(); else beginSession({ name: a.name, cat: a.cat, min: a.min, mode: a.mode, source: a.source, sourceId: a.sourceId, routineRunId: a.routineRunId, routineStep: a.routineStep, breathing: a.breathing }); } }, icon('reroll'), t('result.restart')),
+        h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => { closeSession(); if (a.draw && S.draw.current && S.draw.current.id === a.draw.id) acceptDraw(); else beginSession({ name: a.name, cat: a.cat, min: a.min, mode: a.mode, source: a.source, sourceId: a.sourceId, routineRunId: a.routineRunId, routineStep: a.routineStep, breathing: a.breathing, practice: a.practice, breathPattern: a.breathPattern }); } }, icon('reroll'), t('result.restart')),
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { closeSession(); go('ville'); } }, t('result.backToCity')))].filter(Boolean));
   });
 }

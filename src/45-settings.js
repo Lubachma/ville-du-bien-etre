@@ -163,7 +163,7 @@ function refreshLang() {
   fillSelects();
   enhanceActivityForms(true);
   // Construits une seule fois : ils reviennent au prochain rendu, dans la nouvelle langue.
-  for (const id of ['#drawFilters', '#goalsCard', '#routinesCard', '#carnetCard']) { const el = $(id); if (el) el.remove(); }
+  for (const id of ['#drawFilters', '#goalsCard', '#guidedCard', '#routinesCard', '#carnetCard', '#gazetteCard']) { const el = $(id); if (el) el.remove(); }
   storageStatusSignature = '';
 }
 // Applique une langue à toute l'interface : le choix est rangé dans la ville, les textes fixes, les listes et la vue sont refaits.
@@ -232,8 +232,8 @@ function settingsSessions() {
     commit({ silent: true });
     if (S.settings.vibrate) { try { navigator.vibrate(160); } catch (e) { /* pas de vibreur */ } }
   } }) : null;
-  // Ambiance pendant les séances : une puce par ambiance, puis son volume ; chaque choix se fait entendre 3 s, pendant le geste.
-  const hear = () => { if (typeof Ambience === 'undefined') return; if (S.settings.ambience === 'none') Ambience.stop(); else Ambience.preview(S.settings.ambience); };
+  // Ambiance pendant les séances : une puce par ambiance, volume, puis seconde ambiance optionnelle à superposer.
+  const hear = () => { if (typeof Ambience === 'undefined') return; if (S.settings.ambience === 'none' && (!S.settings.ambience2 || S.settings.ambience2 === 'none')) Ambience.stop(); else Ambience.preview(S.settings.ambience, S.settings.ambience2 || 'none'); };
   const ambienceChips = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': t('settings.ambience') });
   for (const kind of AMBIENCES) ambienceChips.append(h('button', { class: 'chip', type: 'button', role: 'radio', 'aria-checked': String(S.settings.ambience === kind), onclick: () => {
     S.settings.ambience = kind;
@@ -248,11 +248,26 @@ function settingsSessions() {
     $$('button', ambienceVolume).forEach((b, i) => b.setAttribute('aria-checked', String(volumes[i] === v)));
     hear();
   } }, t({ soft: 'settings.volumeSoft', normal: 'settings.volumeNormal', loud: 'settings.volumeLoud' }[v])));
-  // Respiration guidée des séances Calme (étape 6), éteinte par défaut.
+  const mixSel = h('select', { class: 'select', id: 'settingsAmbienceMix' }, AMBIENCE_MIX.map(k => h('option', { value: k, selected: k === (S.settings.ambience2 || 'none') ? true : null }, t('ambience.' + k))));
+  const mixVol = h('select', { class: 'select', id: 'settingsAmbienceMixVol' }, volumes.map(v => h('option', { value: v, selected: v === (S.settings.ambience2Volume || 'soft') ? true : null },
+    t({ soft: 'settings.volumeSoft', normal: 'settings.volumeNormal', loud: 'settings.volumeLoud' }[v]))));
+  const syncMix = () => { mixVol.disabled = mixSel.value === 'none'; };
+  mixSel.addEventListener('change', () => { S.settings.ambience2 = mixSel.value; syncMix(); commit({ silent: true }); hear(); });
+  mixVol.addEventListener('change', () => { S.settings.ambience2Volume = mixVol.value; commit({ silent: true }); hear(); });
+  syncMix();
+  // Respiration guidée des séances Calme, éteinte par défaut, avec choix de cadence.
   const breathSw = h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(S.settings.breathing === true), 'aria-label': t('settings.breathing'), onclick: () => {
     S.settings.breathing = S.settings.breathing !== true;
     breathSw.setAttribute('aria-checked', String(S.settings.breathing));
     commit();
+  } });
+  const breathSel = h('select', { class: 'select', id: 'settingsBreathPattern' }, BREATH_PATTERN_ORDER.map(id => h('option', { value: id, selected: id === (S.settings.breathPattern || '5-5') ? true : null }, t('breath.pattern.' + id))));
+  breathSel.addEventListener('change', () => { S.settings.breathPattern = breathSel.value; commit({ silent: true }); });
+  const breathToneSw = h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(S.settings.breathTone === true), 'aria-label': t('practice.tone'), onclick: () => {
+    S.settings.breathTone = S.settings.breathTone !== true;
+    breathToneSw.setAttribute('aria-checked', String(S.settings.breathTone));
+    commit({ silent: true });
+    if (S.settings.breathTone && typeof Chime !== 'undefined' && Chime.cue) Chime.cue('step', true);
   } });
   return settingsBlock('settingsSessions',
     h('div', { class: 'setting' },
@@ -268,8 +283,14 @@ function settingsSessions() {
     h('div', { class: 'setting' },
       h('span', { class: 'setting-label' }, t('settings.ambience')), ambienceChips,
       h('span', { class: 'setting-label' }, t('settings.ambienceVolume')), ambienceVolume,
+      h('div', { class: 'row-2 ambience-mix-row' },
+        h('div', { class: 'field' }, h('label', { for: 'settingsAmbienceMix' }, t('ambience.mixLabel')), mixSel),
+        h('div', { class: 'field' }, h('label', { for: 'settingsAmbienceMixVol' }, t('ambience.mixVolume')), mixVol)),
       h('p', { class: 'note' }, t('settings.ambienceNote'))),
-    h('div', { class: 'setting-row' }, h('span', { class: 'setting-label' }, t('settings.breathing')), breathSw),
+    h('div', { class: 'setting' },
+      h('div', { class: 'setting-row' }, h('span', { class: 'setting-label' }, t('settings.breathing')), breathSw),
+      h('div', { class: 'field' }, h('label', { for: 'settingsBreathPattern' }, t('breath.patternTitle')), breathSel),
+      h('div', { class: 'setting-row' }, h('span', { class: 'setting-label' }, t('practice.tone')), breathToneSw)),
     vibrateSw ? h('div', { class: 'setting-row' }, h('span', { class: 'setting-label' }, t('settings.vibrate')), vibrateSw) : null);
 }
 // Série : repos par semaine, pause, masquage. Un changement ne redessine que cette section.

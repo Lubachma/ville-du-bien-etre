@@ -275,13 +275,99 @@ function buildingLevelText(key) {
 function openCityPersonalization() {
   openSheet(t('city.personalTitle'), body => {
     const name = h('input', { class: 'input', id: 'cityName', maxlength: '40', value: cityName(), required: true });
+    const islandNow = () => (S.personal && ISLANDS.includes(S.personal.island) ? S.personal.island : 'meadow');
+    const islandGroup = h('div', { class: 'island-picker', role: 'radiogroup', 'aria-label': t('island.title') });
+    const syncIslands = () => {
+      const cur = islandNow();
+      $$('button', islandGroup).forEach((b, i) => b.setAttribute('aria-checked', String(ISLANDS[i] === cur)));
+    };
+    for (const style of ISLANDS) {
+      islandGroup.append(h('button', { class: 'island-opt', type: 'button', role: 'radio', 'aria-checked': String(islandNow() === style), onclick: () => {
+        S.personal = { ...(S.personal || {}), island: style };
+        commit({ silent: true });
+        syncIslands();
+        City.relayout();
+      } }, h('span', { class: 'island-swatch island-' + style, 'aria-hidden': 'true' }), h('span', {}, t('island.' + style))));
+    }
     body.append(h('form', { class: 'add-form', onsubmit: e => { e.preventDefault(); const title = cleanName(name.value, 40); if (!title) { rejectBlank(name); return; } S.personal = { ...(S.personal || {}), name: title }; closeSheet(); commit(); toast(t('city.renamed')); } },
       h('div', { class: 'field' }, h('label', { for: 'cityName' }, t('city.nameLabel')), name), h('button', { class: 'btn btn-primary', type: 'submit' }, icon('check'), t('city.saveName'))),
+      h('hr', { class: 'divider' }), h('h3', { class: 'section-title' }, t('island.title')), islandGroup,
       h('hr', { class: 'divider' }), h('h3', { class: 'section-title' }, t('city.growsTitle')),
       h('p', {}, t('city.growsText')),
       h('p', { class: 'note' }, t('city.growsNote')),
+      S.city.tiles.length >= 2 ? h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: openTimelapseSheet }, icon('play'), t('timelapse.button')) : null,
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: exportCityImage }, icon('download'), t('city.saveImage')));
   });
+}
+// Chronologie de la ville : les tuiles de départ en étape 0, puis chaque bâtiment posé dans l'ordre de construction.
+function timelapseSteps(state = S) {
+  const sorted = [...state.city.tiles].sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (!sorted.length) return [];
+  const startCutoff = (state.createdAt || 0) + 60000;
+  const starter = sorted.filter(tile => (tile.at || 0) <= startCutoff);
+  const later = sorted.filter(tile => (tile.at || 0) > startCutoff);
+  if (starter.length && later.length) {
+    const steps = [{ tiles: starter, added: null, at: state.createdAt || starter[0].at }];
+    const acc = [...starter];
+    for (const tile of later) { acc.push(tile); steps.push({ tiles: [...acc], added: tile, at: tile.at }); }
+    return steps;
+  }
+  return sorted.map((tile, i) => ({ tiles: sorted.slice(0, i + 1), added: i === 0 ? null : tile, at: tile.at || state.createdAt }));
+}
+function openTimelapseSheet() {
+  const steps = timelapseSteps(), size = S.city.size, island = (S.personal && S.personal.island) || 'meadow';
+  if (!steps.length) return;
+  let timer = 0, rafId = 0, closed = false, playing = false, speed = 1, idx = 0;
+  const stopTimer = () => { if (timer) { clearInterval(timer); timer = 0; } playing = false; };
+  const cleanup = () => { closed = true; if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } stopTimer(); };
+  openSheet(t('timelapse.title'), body => {
+    const cv = h('canvas', { class: 'timelapse-canvas', 'aria-hidden': 'true' });
+    const caption = h('p', { class: 'timelapse-caption', 'aria-live': 'polite' });
+    const slider = h('input', { class: 'timelapse-range', type: 'range', min: '0', max: String(Math.max(0, steps.length - 1)), value: '0', 'aria-label': t('timelapse.title') });
+    const playBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' });
+    const speedBtn = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, t('timelapse.speed', { n: 1 }));
+    const replayBtn = h('button', { class: 'btn btn-secondary btn-sm', type: 'button' }, icon('reroll'), t('timelapse.replay'));
+    const syncPlay = () => {
+      playBtn.replaceChildren(icon(playing ? 'pause' : 'play'), playing ? t('timelapse.pause') : t('timelapse.play'));
+      speedBtn.textContent = frTypo(t('timelapse.speed', { n: speed }));
+    };
+    const render = i => {
+      if (closed || !cv.isConnected) return;
+      idx = clamp(i, 0, steps.length - 1);
+      slider.value = String(idx);
+      const step = steps[idx];
+      if (typeof City.renderTimelapse === 'function') City.renderTimelapse(cv, step.tiles, size, island, step.added ? step.added.id : null);
+      const when = validTs(step.at) ? step.at : S.createdAt;
+      const date = dayFmt('short').format(keyToUTC(dayOf(when)));
+      caption.textContent = frTypo(step.added
+        ? t('timelapse.stepLabel', { step: idx + 1, total: steps.length, item: itemName(step.added.item), date })
+        : t('timelapse.startLabel', { n: step.tiles.length, date }));
+    };
+    const startPlay = () => {
+      stopTimer();
+      if (closed || !cv.isConnected) return;
+      if (idx >= steps.length - 1) idx = 0;
+      playing = true;
+      render(idx);
+      syncPlay();
+      timer = setInterval(() => {
+        if (closed || !cv.isConnected || idx >= steps.length - 1) { stopTimer(); syncPlay(); return; }
+        render(idx + 1);
+      }, Math.round(780 / speed));
+    };
+    playBtn.onclick = () => { if (playing) { stopTimer(); syncPlay(); } else startPlay(); };
+    replayBtn.onclick = () => { idx = 0; if (reducedMotion()) { stopTimer(); render(0); syncPlay(); } else startPlay(); };
+    speedBtn.onclick = () => { speed = speed === 1 ? 2 : 1; if (playing) startPlay(); else syncPlay(); };
+    slider.oninput = () => { stopTimer(); syncPlay(); render(Number(slider.value)); };
+    body.append(cv, caption, slider, h('div', { class: 'timelapse-controls' }, playBtn, replayBtn, speedBtn));
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      if (closed || !cv.isConnected) return;
+      render(reducedMotion() ? steps.length - 1 : 0);
+      syncPlay();
+      if (!reducedMotion() && steps.length > 1) startPlay();
+    });
+  }, { keep: true, onClose: cleanup });
 }
 // Image de sa ville, au moins 1 200 pixels de large : son nom, sa ville (jamais celle d'une visite) sous le ciel du moment, puis un pied
 // de deux lignes, le temps pris pour soi et l'adresse de l'app.

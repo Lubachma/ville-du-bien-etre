@@ -100,8 +100,25 @@ function drawCompanion(g, sx, sy, look = {}, t = 0) {
   }
 
   const stand = COMPANION_STANDING.includes(pose);
-  const lift = pose === 'cheer' ? .12 + .08 * Math.abs(Math.sin(t * 4)) : pose === 'walk' ? .025 * Math.abs(Math.sin(t * 6)) : 0;
-  const by = (stand ? .36 : .31) + lift, brx = stand ? .23 : .27, bry = stand ? .27 : .3, hy = .76 + lift;
+  const br = pose === 'meditate' && look.breath ? look.breath : null;
+  const bl = br ? clamp(br.level || 0, 0, 1) : 0;
+  // Halo respiratoire doux derrière le compagnon quand il guide la respiration.
+  if (br) {
+    const auraR = (.32 + .18 * bl) * u, auraY = Y(.52 + .04 * bl);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(X(0), auraY, auraR, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(102,174,142,' + (.11 + .13 * bl).toFixed(3) + ')'; ctx.fill();
+    ctx.beginPath(); ctx.arc(X(0), auraY, auraR * .72, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(102,174,142,' + (.09 + .11 * bl).toFixed(3) + ')'; ctx.fill();
+    if (br.phase === 'hold') {
+      const tw = .032 + .012 * Math.sin((br.p || 0) * Math.PI * 2);
+      sparkle(-.42, .88, tw); sparkle(.42, .88, tw);
+      sparkle(-.48, .44, tw * .8); sparkle(.48, .44, tw * .8);
+    }
+    ctx.restore();
+  }
+  const lift = pose === 'cheer' ? .12 + .08 * Math.abs(Math.sin(t * 4)) : pose === 'walk' ? .025 * Math.abs(Math.sin(t * 6)) : br ? .045 * bl : 0;
+  const by = (stand ? .36 : .31) + lift, brx = (stand ? .23 : .27) + .05 * bl, bry = (stand ? .27 : .3) + .045 * bl, hy = .76 + lift + .02 * bl;
   // Derrière le corps : la cape, le sac, la queue.
   if (wear === 'cape') {
     poly([[-.18, .58 + lift], [.18, .58 + lift], [.36, .02 + lift], [-.36, .02 + lift]], c('#2b3a6b'));
@@ -134,8 +151,15 @@ function drawCompanion(g, sx, sy, look = {}, t = 0) {
       if (f) oval(k * .34, by + .12, .13, .06, arm, k * -.2);
       else oval(k * .27, hy + .2, .055, .14, arm, k * -.15);
     }
-  } else if (pose === 'meditate') for (const k of [-1, 1]) oval(k * .06, by - .08, .07, .055, arm);
-  else if (pose === 'water') {
+  } else if (pose === 'meditate') {
+    if (br) {
+      // Les pattes s'ouvrent et s'élèvent doucement à l'inspiration, flottent en rétention, puis redescendent à l'expiration.
+      for (const k of [-1, 1]) {
+        const px = k * (.08 + .23 * bl), py = by - .08 + .28 * bl, rot = k * (-.15 - .65 * bl);
+        oval(px, py, .07 + .012 * bl, .06 + .025 * bl, arm, rot);
+      }
+    } else for (const k of [-1, 1]) oval(k * .06, by - .08, .07, .055, arm);
+  } else if (pose === 'water') {
     rest(-1);
     poly([[.48, .12], [.64, .12], [.6, 0], [.52, 0]], c('#c8693e'));
     oval(.53, .17, .04, .07, c('#4f9a54'), .5); oval(.6, .19, .04, .07, c('#4f9a54'), -.5);
@@ -160,6 +184,24 @@ function drawCompanion(g, sx, sy, look = {}, t = 0) {
   // La tête, puis ce qui se porte au cou.
   head(0, hy, 1, pose === 'meditate' ? 'closed' : pose === 'cheer' ? 'happy' : 'open');
   neckWear(.5 + lift, true);
+  // Fines particules d'air (inspiration) et léger souffle doux (expiration) quand le compagnon guide la respiration.
+  if (br) {
+    const p = clamp(br.p || 0, 0, 1);
+    if (br.phase === 'in') {
+      const a = Math.sin(Math.PI * p) * .45;
+      for (const [k, oy] of [[-1, -.04], [1, -.04], [0, .06]]) {
+        const dist = .14 + .32 * (1 - p);
+        dot(k * dist, hy - .08 + oy * (1 - p), .022 * (1 - p * .4), 'rgba(102,174,142,' + a.toFixed(3) + ')');
+      }
+    } else if (br.phase === 'out') {
+      const a = Math.sin(Math.PI * p) * .48, wisp = g.night ? 'rgba(218,244,234,' : 'rgba(92,152,136,';
+      for (let i = 0; i < 3; i++) {
+        const q = clamp(p * 1.15 - i * .12, 0, 1);
+        if (!q) continue;
+        dot((i - 1) * (.06 + .16 * q), hy - .11 - .04 * q, .026 + .024 * q, wisp + (a * (1 - q * .5)).toFixed(3) + ')');
+      }
+    }
+  }
 }
 
 // Le compagnon dans un canevas à part (choix, fiche, bouton, séance, écran de fin), centré, sans sol, ses accessoires et ce qu'il

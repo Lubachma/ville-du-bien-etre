@@ -113,6 +113,7 @@ function renderActivities() {
   }
   if (!S.activities.length) grid.append(h('p', { class: 'empty-state', style: 'grid-column:1/-1' }, t('act.empty', { button: t('act.edit') })));
   if (typeof renderRoutines === 'function') renderRoutines();
+  if (typeof renderGuidedPracticesCard === 'function') renderGuidedPracticesCard();
 }
 
 function openStartSheet(act, options = {}) {

@@ -76,10 +76,11 @@ const City = (() => {
   let raf = 0;
   let keyboard = false;
   const cursor = { x: 3, y: 3 };
-  // Effets de pose : chantier, déplacement, étape, inauguration (par case), étincelles d'un ensemble découvert.
+  // Effets de pose : chantier, déplacement, étape, inauguration (par case), étincelles d'un ensemble découvert, jouets tactiles.
   const effects = new Map();
   let sparkles = [];
-  const FX_TIME = { build: 1000, stage: 1000, move: 600, inaugurate: 1400, sparkle: 900 };
+  let toys = [];
+  const FX_TIME = { build: 1000, stage: 1000, move: 600, inaugurate: 1400, sparkle: 900, toy: 1350 };
   // Ville vivante : une image environ toutes les 83 ms (12 par seconde), seulement quand on la regarde.
   const AMBIENT_MS = 83;
   let ambientTimer = 0, frames = 0, onScreen = true;
@@ -227,10 +228,13 @@ const City = (() => {
   let visit = null;
   const town = () => (visit ? visit.city : S.city);
   // Carte de la ville, pour une largeur donnée et un terrain de N cases de côté : l'île entière, avec la place au-dessus pour les
-  // éléments du fond.
-  function cardGeometry(width) {
-    const w = Math.max(240, width), tw = Math.min(76, (w - 28) / N), top = tw * 1.35 + 8;
-    return { W: w, H: Math.round(top + N * tw / 2 + tw * .45 + 14), TW: tw, ox: w / 2, oy: top };
+  // éléments du fond (et autour pour le lagon / les nuages).
+  function cardGeometry(width, islandStyle) {
+    const style = islandStyle || (visit ? (visit.city.island || 'meadow') : ((S.personal && S.personal.island) || 'meadow'));
+    const extraW = style === 'coast' ? .95 : style === 'clouds' ? .45 : 0;
+    const extraB = style === 'coast' ? .35 : style === 'clouds' ? .32 : 0;
+    const w = Math.max(240, width), tw = Math.min(76, (w - 28) / (N + extraW)), top = tw * 1.35 + 8;
+    return { W: w, H: Math.round(top + N * tw / 2 + tw * (.45 + extraB) + 14), TW: tw, ox: w / 2, oy: top };
   }
   function layout() {
     N = town().size;
@@ -324,7 +328,7 @@ const City = (() => {
     if (!fromHistory && history.state && history.state.cityBig) { history.back(); return; }
     // La fiche du visiteur ouverte par-dessus se ferme avec la vue : le geste retour ferme tout.
     if (!$('#sheet').hidden) closeSheet();
-    big.open = false; big.anim = null; big.pointers.clear();
+    big.open = false; big.anim = null; big.pointers.clear(); toys = [];
     if (visit) {
       visit = null;
       $('#cityVisitHead').hidden = $('#cityVisitBar').hidden = true;
@@ -430,8 +434,11 @@ const City = (() => {
     big.lastTap = { at, time };
     if (prev && time - prev.time < 320 && Math.hypot(at[0] - prev.at[0], at[1] - prev.at[1]) < 30) {
       big.lastTap = null;
+      if (toys.length && time - toys[toys.length - 1].start < 360) toys.pop();
       zoomAt(big.zoom >= 3 ? 1 : big.zoom * 1.5, ...at, true);
+      return;
     }
+    playCityToy(at[0], at[1]);
   };
   bigCanvas.addEventListener('pointerup', lift);
   bigCanvas.addEventListener('pointercancel', lift);
@@ -442,17 +449,132 @@ const City = (() => {
     return { x, y };
   }
   function tileOf(x, y) { return S.city.tiles.find(t => t.x === x && t.y === y) || null; }
-  function pickBuilding(px, py) {
+  function pickBuildingIn(tiles, px, py) {
     const t = tileAt(px, py);
-    if (t) { const hit = tileOf(t.x, t.y); if (hit) return hit; }
+    if (t) { const hit = tiles.find(tl => tl.x === t.x && tl.y === t.y); if (hit) return hit; }
     const hw = TW / 2, hh = TW / 4;
-    const sorted = [...S.city.tiles].sort((p, q) => (q.x + q.y) - (p.x + p.y) || q.x - p.x);
+    const sorted = [...tiles].sort((p, q) => (q.x + q.y) - (p.x + p.y) || q.x - p.x);
     for (const tl of sorted) {
       const it = ITEMS[tl.item];
+      if (!it) continue;
       const cx = ox + (tl.x - tl.y) * hw, cy = oy + (tl.x + tl.y + 1) * hh;
       if (px > cx - hw * .7 && px < cx + hw * .7 && py < cy + hh && py > cy - it.hf * TW) return tl;
     }
     return null;
+  }
+  function pickBuilding(px, py) { return pickBuildingIn(S.city.tiles, px, py); }
+  const TOY_LEAF = new Set(['arbre', 'cerisier', 'grandarbre', 'fleurs', 'haie', 'jardin', 'serre', 'potager', 'labyrinthe']);
+  const TOY_WATER = new Set(['etang', 'fontaine', 'piscine', 'source', 'lavoir']);
+  const TOY_CLOCK = new Set(['horloge', 'kiosque', 'theatre', 'chapiteau']);
+  const TOY_STAR = new Set(['lampadaire', 'lanterne', 'phare', 'observatoire', 'planetarium']);
+  function spawnToy(kind, anchor, meta = {}) {
+    if (typeof Chime !== 'undefined' && typeof Chime.toy === 'function') Chime.toy(kind);
+    if (reducedMotion()) return;
+    if (toys.length >= 14) toys.shift();
+    toys.push({ kind, ...anchor, meta, start: performance.now(), seed: Math.random() * 100 });
+    requestFrame();
+  }
+  function playCityToy(px, py) {
+    const hit = pickBuildingIn(town().tiles, px, py);
+    if (hit) {
+      const it = ITEMS[hit.item] || { hf: .4 }, tx = hit.x + .5, ty = hit.y + .5, tz = it.hf * .45;
+      if (TOY_LEAF.has(hit.item)) spawnToy('leaf', { tx, ty, tz }, { blossom: hit.item === 'cerisier' || hit.item === 'fleurs' });
+      else if (TOY_WATER.has(hit.item)) spawnToy('water', { tx, ty, tz: 0 });
+      else if (TOY_CLOCK.has(hit.item)) spawnToy('clock', { tx, ty, tz: tz + .15 });
+      else if (TOY_STAR.has(hit.item)) spawnToy('star', { tx, ty, tz: tz + .2 });
+      else spawnToy('tap', { tx, ty, tz });
+      return;
+    }
+    const ground = tileAt(px, py);
+    if (ground) spawnToy('leaf', { tx: ground.x + .5, ty: ground.y + .5, tz: .08 }, { subtle: true });
+    else spawnToy('star', { x: px, y: py }, { sky: true });
+  }
+  function drawToys(g, now, season) {
+    const c = g.ctx;
+    for (const o of toys) {
+      const [ox0, oy0] = o.tx != null ? g.P(o.tx, o.ty, g.tw * (o.tz || 0)) : [o.x, o.y];
+      const q = clamp((now - o.start) / FX_TIME.toy, 0, 1);
+      const fade = q < .15 ? q / .15 : q > .65 ? (1 - q) / .35 : 1;
+      if (o.kind === 'leaf') {
+        const count = o.meta.subtle ? 5 : 9;
+        const palette = o.meta.blossom ? ['#f5b4c4', '#ffd3df', '#ee9ab1']
+          : season === 'autumn' ? ['#e69d45', '#d97236', '#f0be5b']
+          : ['#8cc97b', '#a8db8f', '#6eb464'];
+        for (let i = 0; i < count; i++) {
+          const s = o.seed + i * 17;
+          const dx = Math.sin(q * 4.5 + s) * 14 + (rnd(i, 4) - .5) * 34 * q;
+          const dy = q * (26 + rnd(i, 8) * 24) - Math.sin(q * Math.PI) * 10;
+          c.save();
+          c.globalAlpha = .88 * fade;
+          c.translate(ox0 + dx, oy0 + dy);
+          c.rotate(q * 3.4 + s);
+          c.fillStyle = palette[i % palette.length];
+          c.beginPath();
+          c.ellipse(0, 0, 3.6, 2.1, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+      } else if (o.kind === 'water') {
+        for (let i = 0; i < 3; i++) {
+          const r = clamp(q * 1.3 - i * .22, 0, 1);
+          if (!r) continue;
+          c.save();
+          c.globalAlpha = .65 * (1 - r);
+          c.strokeStyle = g.night ? '#9ad8e8' : '#e6f8ff';
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.ellipse(ox0, oy0, 4 + r * TW * .44, 2 + r * TW * .22, 0, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = i / 5 * Math.PI * 2 + .5;
+          const dx = Math.cos(a) * q * 16, dy = -Math.sin(q * Math.PI) * (12 + (i % 2) * 6);
+          c.save();
+          c.globalAlpha = .75 * fade;
+          g.circle(ox0 + dx, oy0 + dy, 2, g.night ? '#bfe9f5' : '#ffffff');
+          c.restore();
+        }
+      } else if (o.kind === 'clock') {
+        const notes = ['#f6cb5b', '#f4a261', '#9ed9c5', '#ffd88a'];
+        for (let i = 0; i < 4; i++) {
+          const p = clamp(q * 1.25 - i * .12, 0, 1);
+          if (!p) continue;
+          const nx = ox0 + Math.sin(p * 4 + i * 1.9) * 10 + (i - 1.5) * 8;
+          const ny = oy0 - p * 36;
+          c.save();
+          c.globalAlpha = .9 * (1 - Math.max(0, p - .65) / .35);
+          c.fillStyle = notes[i % notes.length];
+          c.strokeStyle = notes[i % notes.length];
+          c.lineWidth = 1.4;
+          c.beginPath(); c.ellipse(nx, ny, 3.2, 2.3, -.3, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.moveTo(nx + 2.8, ny); c.lineTo(nx + 2.8, ny - 9); c.lineTo(nx + 7.5, ny - 7.5); c.stroke();
+          c.restore();
+        }
+      } else if (o.kind === 'star' && o.meta.sky) {
+        const dist = 76 * q, x1 = ox0 + dist, y1 = oy0 + dist * .38;
+        const x0 = ox0 + Math.max(0, dist - 28), y0 = oy0 + Math.max(0, dist - 28) * .38;
+        c.save();
+        c.globalAlpha = .92 * fade;
+        const grad = c.createLinearGradient(x0, y0, x1, y1);
+        grad.addColorStop(0, 'rgba(255,244,196,0)');
+        grad.addColorStop(1, g.night ? 'rgba(255,244,196,.95)' : 'rgba(255,220,120,.9)');
+        c.strokeStyle = grad; c.lineWidth = 2.4; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+        star(g, x1, y1, 5.5 * fade);
+        c.restore();
+      } else {
+        const count = o.kind === 'star' ? 6 : 5;
+        for (let i = 0; i < count; i++) {
+          const a = i / count * Math.PI * 2 + o.seed;
+          const rad = (o.kind === 'star' ? 26 : 18) * Math.sin(q * Math.PI * .75);
+          c.save();
+          c.globalAlpha = .9 * fade;
+          star(g, ox0 + Math.cos(a) * rad, oy0 + Math.sin(a) * rad * .75 - q * 12, (o.kind === 'star' ? 5.2 : 3.8) * fade);
+          c.restore();
+        }
+      }
+    }
   }
   function hexA(hex, a) { const { r, g, b } = hexToRgb(hex); return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')'; }
   // L'élément sort du sol (chantier, étape) puis rebondit ; un déplacement ou une inauguration rebondit tout de suite.
@@ -536,7 +658,8 @@ const City = (() => {
 
     // L'arc-en-ciel se dessine d'abord : il reste derrière l'île et ses éléments.
     if (amb && amb.rainbow) layer(() => drawRainbow(g, { w: W, h: H, ground: oy }));
-    drawIsland(g, city, amb ? amb.season : 'spring');
+    const islandStyle = visit ? (visit.city.island || 'meadow') : ((S.personal && S.personal.island) || 'meadow');
+    drawIsland(g, city, amb ? amb.season : 'spring', islandStyle);
     if (!clean && Mode.state) {
       for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) {
         const occ = tileOf(x, y);
@@ -576,14 +699,45 @@ const City = (() => {
       if (sp && !sp.sky) list.push({ t: { id: '__visitor', x: sp.x + (sp.on ? .05 : .3), y: sp.y + (sp.on ? .05 : .3) }, visitor: true });
       const pet = companionSpot(cells, g.night, tt);
       if (pet) list.push({ t: { id: '__companion', x: Math.floor(pet.x) + .25, y: Math.floor(pet.y) + .25 }, companion: pet });
+    } else if (visit && !visit.own && visit.city.companion) {
+      // En visite chez un ami qui a un compagnon : son compagnon accueille la visite (et le tien vient le saluer à côté).
+      const free = freeCells(city), centre = (N - 1) / 2;
+      const spot = free.length
+        ? [...free].sort((a, b) => (Math.abs(a.x - centre) + Math.abs(a.y - centre)) - (Math.abs(b.x - centre) + Math.abs(b.y - centre)))[0]
+        : { x: Math.floor(centre), y: Math.floor(centre) };
+      list.push({ t: { id: '__friendCompanion', x: spot.x + .25, y: spot.y + .25 }, friendCompanion: { x: spot.x + .5, y: spot.y + .5, pet: visit.city.companion } });
     }
     list.sort((p, q) => (p.t.x + p.t.y) - (q.t.x + q.t.y) || p.t.x - q.t.x);
     const now = performance.now();
     let animating = false;
     visitorBox = null; companionBox = null; lastCompanion = null;
-    for (const { t, ghost, person, visitor, companion } of list) {
+    for (const { t, ghost, person, visitor, companion, friendCompanion } of list) {
       if (visitor) { layer(() => drawVisitor(g, amb, g.anim ? pal.time : 0)); continue; }
       if (companion) { layer(() => drawCompanionAt(g, companion, g.anim ? pal.time : 0)); continue; }
+      if (friendCompanion) {
+        layer(() => {
+          const tt = g.anim ? pal.time : 0;
+          const [sx, sy] = g.P(friendCompanion.x, friendCompanion.y);
+          const ownPet = S.companion && S.settings.companionShown !== false ? S.companion : null;
+          if (ownPet) {
+            drawCompanion(g, sx - g.tw * .22, sy + g.tw * .05, { species: ownPet.species, wear: ownPet.wear, pose: 'cheer', scale: 1.28 }, tt + .6);
+            drawCompanion(g, sx + g.tw * .22, sy - g.tw * .02, { species: friendCompanion.pet.species, wear: friendCompanion.pet.wear, pose: 'cheer', scale: 1.32 }, tt);
+            // Petit cœur flottant entre les deux compagnons.
+            const hx = sx, hy = sy - g.tw * .54 - Math.sin(tt * 2.6) * g.tw * .05, hr = g.tw * .07;
+            ctx.save();
+            ctx.fillStyle = '#eb7c99';
+            ctx.beginPath();
+            ctx.moveTo(hx, hy + hr * .7);
+            ctx.bezierCurveTo(hx - hr * 1.3, hy - hr * .2, hx - hr * .8, hy - hr * 1.2, hx, hy - hr * .4);
+            ctx.bezierCurveTo(hx + hr * .8, hy - hr * 1.2, hx + hr * 1.3, hy - hr * .2, hx, hy + hr * .7);
+            ctx.fill();
+            ctx.restore();
+          } else {
+            drawCompanion(g, sx, sy, { species: friendCompanion.pet.species, wear: friendCompanion.pet.wear, pose: 'cheer', scale: 1.35 }, tt);
+          }
+        });
+        continue;
+      }
       if (person) {
         layer(() => {
           if (person.doer) { drawDoer(g, person.cell.x, person.cell.y, person.doer, g.anim ? pal.time : 0); return; }
@@ -649,6 +803,12 @@ const City = (() => {
         }
       }
     }
+    // Petits jouets tactiles dans la vue en grand.
+    toys = clean ? [] : toys.filter(o => now - o.start < FX_TIME.toy);
+    if (!clean && toys.length) {
+      animating = true;
+      layer(() => drawToys(g, now, amb ? amb.season : 'spring'));
+    }
     // Bulle du souhait du jour, par-dessus tout (jamais en visite ni dans une image).
     wishBox = null;
     if (!clean && !visit) layer(() => drawWishBubble(g, pal));
@@ -659,14 +819,80 @@ const City = (() => {
     schedule(animating || zooming);
   }
 
-  // L'île d'une ville : son socle, son sol en damier, puis le pavage commun des ensembles formés (la vue et les vignettes).
-  function drawIsland(g, city, season) {
-    const n = city.size, night = g.night, slab = g.tw * .32;
+  // L'île d'une ville : paysage (prairie, bord de mer, montagne ou nuages), socle, sol en damier et pavage des ensembles.
+  function drawIsland(g, city, season, islandStyle) {
+    const n = city.size, night = g.night, c = g.ctx;
+    const style = typeof ISLANDS !== 'undefined' && ISLANDS.includes(islandStyle) ? islandStyle
+      : typeof ISLANDS !== 'undefined' && ISLANDS.includes(city.island) ? city.island : 'meadow';
+    const slab = g.tw * (style === 'alpine' ? .38 : .32);
     const L = g.P(0, n), B = g.P(n, n), R = g.P(n, 0);
-    g.poly([L, B, [B[0], B[1] + slab], [L[0], L[1] + slab]], night ? '#4a3c2c' : '#b89a72');
-    g.poly([B, R, [R[0], R[1] + slab], [B[0], B[1] + slab]], night ? '#3b2f22' : '#9f835d');
-    g.poly([[L[0], L[1] + slab * .28], [B[0], B[1] + slab * .28], B, L], night ? '#2f4a36' : '#86b26c');
-    g.poly([[B[0], B[1] + slab * .28], [R[0], R[1] + slab * .28], R, B], night ? '#283f2e' : '#78a35f');
+    // Décor d'entourage avant le socle : lagon pour la côte, nuages flottants dans le ciel.
+    if (style === 'coast') {
+      const pad = .44, inPad = .22, drop = slab * .52;
+      const waterPoly = p => [g.P(-p, -p), g.P(n + p, -p), g.P(n + p, n + p), g.P(-p, n + p)].map(([x, y]) => [x, y + drop]);
+      const sea1 = night ? 'rgba(30,78,104,.55)' : 'rgba(94,186,208,.48)';
+      const sea2 = night ? 'rgba(42,102,130,.68)' : 'rgba(128,210,224,.64)';
+      g.poly(waterPoly(pad), sea1);
+      g.poly(waterPoly(inPad), sea2);
+      // Petits reflets d'écume qui ondulent doucement.
+      const tt = g.anim ? (g.time || 0) : 0;
+      c.save();
+      c.strokeStyle = night ? 'rgba(170,226,240,.28)' : 'rgba(255,255,255,.55)';
+      c.lineWidth = Math.max(1, g.tw * .026);
+      c.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const u = (i + .6) / 6, p = i % 2 === 0
+          ? g.P(u * n, n + .28 + Math.sin(tt * 1.4 + i) * .04)
+          : g.P(n + .28 + Math.cos(tt * 1.3 + i) * .04, u * n);
+        const len = g.tw * (.16 + (i % 3) * .05);
+        c.beginPath(); c.moveTo(p[0] - len * .5, p[1] + drop); c.lineTo(p[0] + len * .5, p[1] + drop); c.stroke();
+      }
+      c.restore();
+    } else if (style === 'clouds') {
+      const tt = g.anim ? (g.time || 0) : 0;
+      const puffCol = night ? 'rgba(148,162,196,.38)' : 'rgba(255,255,255,.84)';
+      const shadeCol = night ? 'rgba(104,118,154,.32)' : 'rgba(224,234,244,.75)';
+      for (let i = 0; i < 7; i++) {
+        const u = (i + .4) / 7, side = i % 2 === 0;
+        const p = side ? g.P(u * n, n + .02) : g.P(n + .02, u * n);
+        const drift = Math.sin(tt * .45 + i * 1.4) * g.tw * .06;
+        const rad = g.tw * (.2 + (i % 3) * .055);
+        g.circle(p[0] + drift, p[1] + slab * .86, rad, shadeCol);
+        g.circle(p[0] + drift - rad * .42, p[1] + slab * .74, rad * .76, puffCol);
+        g.circle(p[0] + drift + rad * .36, p[1] + slab * .78, rad * .7, puffCol);
+      }
+    }
+    const palette = style === 'coast'
+      ? (night ? ['#46433a', '#37352e', '#6a5d45', '#584d38'] : ['#c9bc9c', '#b0a17f', '#e7d5a8', '#d6c290'])
+      : style === 'alpine'
+      ? (night ? ['#323842', '#262b33', '#5f707e', '#4d5d6b'] : ['#7c858e', '#656e78', '#e6eff3', '#d4e1e8'])
+      : style === 'clouds'
+      ? (night ? ['#4b4a5c', '#3c3b4c', '#3d574a', '#31483d'] : ['#d9d2c5', '#c5bdae', '#9bc49a', '#88b186'])
+      : (night ? ['#4a3c2c', '#3b2f22', '#2f4a36', '#283f2e'] : ['#b89a72', '#9f835d', '#86b26c', '#78a35f']);
+    g.poly([L, B, [B[0], B[1] + slab], [L[0], L[1] + slab]], palette[0]);
+    g.poly([B, R, [R[0], R[1] + slab], [B[0], B[1] + slab]], palette[1]);
+    g.poly([[L[0], L[1] + slab * .28], [B[0], B[1] + slab * .28], B, L], palette[2]);
+    g.poly([[B[0], B[1] + slab * .28], [R[0], R[1] + slab * .28], R, B], palette[3]);
+    // Facettes rocheuses sur la falaise alpine, ou petit ponton de bois en bord de mer.
+    if (style === 'alpine') {
+      c.save();
+      c.strokeStyle = night ? 'rgba(200,220,235,.16)' : 'rgba(255,255,255,.28)';
+      c.lineWidth = Math.max(1, g.tw * .02);
+      for (let i = 1; i < n; i += 2) {
+        const p1 = g.P(i, n), p2 = g.P(n, i);
+        c.beginPath(); c.moveTo(p1[0], p1[1] + slab * .28); c.lineTo(p1[0] - g.tw * .04, p1[1] + slab * .92); c.stroke();
+        c.beginPath(); c.moveTo(p2[0], p2[1] + slab * .28); c.lineTo(p2[0] + g.tw * .04, p2[1] + slab * .92); c.stroke();
+      }
+      c.restore();
+    } else if (style === 'coast' && n >= 4) {
+      const mid = Math.floor(n / 2), d0 = g.P(mid - .15, n), d1 = g.P(mid + .25, n), d2 = g.P(mid + .25, n + .52), d3 = g.P(mid - .15, n + .52);
+      const dy = slab * .32;
+      g.poly([[d0[0], d0[1] + dy], [d1[0], d1[1] + dy], [d2[0], d2[1] + dy], [d3[0], d3[1] + dy]], night ? '#5c4632' : '#b7895c');
+      c.save();
+      c.fillStyle = night ? '#3c2d1f' : '#855f3b';
+      for (const pt of [d2, d3]) c.fillRect(pt[0] - g.tw * .025, pt[1] + dy, g.tw * .05, slab * .34);
+      c.restore();
+    }
     const ground = groundColors(season, g.dark);
     for (let x = 0; x < n; x++) {
       for (let y = 0; y < n; y++) g.tile(x, y, 0, ground[(x + y) % 2], night ? 'rgba(0,0,0,.12)' : 'rgba(40,70,30,.06)', 1);
@@ -682,11 +908,45 @@ const City = (() => {
     const c = cv.getContext('2d');
     c.setTransform(d, 0, 0, d, 0, 0);
     c.clearRect(0, 0, size, size);
-    const n = city.size, tw = (size - 4) / n, above = tw * 1.2;
-    const g = makePainter(c, tw, size / 2, above + (size - above - n * tw / 2 - tw * .32) / 2, readPalette());
-    drawIsland(g, city, 'spring');
+    const n = city.size, style = city.island || 'meadow';
+    const extraW = style === 'coast' ? .95 : style === 'clouds' ? .45 : 0;
+    const tw = (size - 4) / (n + extraW), above = tw * 1.2;
+    const g = makePainter(c, tw, size / 2, above + (size - above - n * tw / 2 - tw * (extraW ? .62 : .32)) / 2, readPalette());
+    drawIsland(g, city, 'spring', style);
     for (const tile of [...city.tiles].sort((p, q) => (p.x + p.y) - (q.x + q.y) || p.x - q.x)) {
       try { if (isItem(tile.item)) DRAW[tile.item](g, tile.x, tile.y, tile); } catch (e) { /* un élément illisible est sauté */ }
+    }
+  }
+  // Image d'étape pour « Revoir ma ville pousser » : sous le ciel de la ville, avec halo doré sur le dernier élément posé.
+  function renderTimelapse(cv, tilesSlice, size, island, highlightId) {
+    const w = clamp(Math.round(cv.clientWidth || 320), 240, 520), style = island || 'meadow';
+    const extraW = style === 'coast' ? .95 : style === 'clouds' ? .45 : 0;
+    const extraB = style === 'coast' ? .35 : style === 'clouds' ? .32 : 0;
+    const tw = Math.min(64, (w - 32) / (size + extraW)), top = tw * 1.35 + 12;
+    const h = Math.round(top + size * tw / 2 + tw * (.55 + extraB) + 18);
+    const d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+    cv.style.height = h + 'px';
+    const c = cv.getContext('2d');
+    c.setTransform(d, 0, 0, d, 0, 0);
+    paintImageSky(c, w, h, { x: 0, y: 0, w, h });
+    const pal = readPalette(), amb = ambientSafe();
+    if (amb) { pal.season = amb.season; if (S.settings.sky !== 'theme') pal.dark = darkness(amb.moment); }
+    const g = makePainter(c, tw, w / 2, top, pal);
+    const sliceCity = { size, tiles: tilesSlice, island: island || 'meadow' };
+    drawIsland(g, sliceCity, pal.season || 'spring', sliceCity.island);
+    const sorted = [...tilesSlice].sort((p, q) => (p.x + p.y) - (q.x + q.y) || p.x - q.x);
+    for (const tile of sorted) {
+      if (!isItem(tile.item)) continue;
+      if (highlightId && tile.id === highlightId) g.tile(tile.x, tile.y, 0, hexA(pal.accent, .28), pal.accent, 2);
+      try { DRAW[tile.item](g, tile.x, tile.y, tile); } catch (e) { /* ignoré */ }
+      if (highlightId && tile.id === highlightId) {
+        const it = ITEMS[tile.item] || { hf: .4 };
+        for (let i = 0; i < 3; i++) {
+          const [sx, sy] = g.P(tile.x + .28 + i * .22, tile.y + .25 + (i % 2) * .35, g.tw * (it.hf + .18 + (i % 2) * .12));
+          star(g, sx, sy, g.tw * .085);
+        }
+      }
     }
   }
   // Practice adds planters, then a golden pennant to buildings in that domain. En visite, le niveau vient du lien.
@@ -843,7 +1103,7 @@ const City = (() => {
     }
   });
 
-  return { layout, draw, relayout, thumb, townThumb, effect, sparkle, effectCount, tileOf, snapshot, wake, frames: () => frames, walkers: () => lastPeople, visitorBox: () => visitorBox, wishBox: () => wishBox, companionBox: () => companionBox, companionSpot: () => lastCompanion, visitorThumb,
+  return { layout, draw, relayout, thumb, townThumb, renderTimelapse, effect, sparkle, effectCount, tileOf, snapshot, wake, frames: () => frames, walkers: () => lastPeople, visitorBox: () => visitorBox, wishBox: () => wishBox, companionBox: () => companionBox, companionSpot: () => lastCompanion, visitorThumb,
     focus: () => { keyboard = true; small.focus(); draw(); }, openBig, closeBig, openVisit,
     // Pour les tests : état de la vue en grand (et la case sous le centre de l'écran), centre d'une case sur le canevas dessiné,
     // nombre de dessins faits depuis le chargement (le compte de frames).

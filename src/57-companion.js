@@ -97,20 +97,66 @@ function renderCompanionButton() {
 function openCompanionSheet() {
   const c = S.companion;
   if (!c) return;
+  let petRaf = 0, petTimer = 0;
+  const stopPet = () => { if (petRaf) { cancelAnimationFrame(petRaf); petRaf = 0; } if (petTimer) { clearTimeout(petTimer); petTimer = 0; } };
   openSheet(companionName(), body => {
     const big = h('canvas', { class: 'companion-big', 'aria-hidden': 'true' }), level = companionLevel(), next = companionNext();
     const together = fmtMin(Math.floor(c.minutes));
+    const petStatus = h('p', { class: 'companion-pet-status note', 'aria-live': 'polite' });
     const wardrobe = h('div', { class: 'companion-wardrobe', role: 'radiogroup', 'aria-label': t('companion.wardrobe') });
     const unlocked = ['', ...wearUnlocked(level)];
-    const paint = () => {
-      paintCompanion(big, { species: c.species, wear: c.wear, pose: 'idle' }, 132);
+    const paint = (pose = 'idle', time = 0) => {
+      paintCompanion(big, { species: c.species, wear: c.wear, pose }, 132, { t: time });
       $$('button', wardrobe).forEach(b => b.setAttribute('aria-checked', String(b.dataset.wear === c.wear)));
     };
+    const drawHearts = (cv, progress) => {
+      const ctx = cv.getContext('2d'), w = 132, d = cv.width / w || 1;
+      ctx.save();
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      const specs = [[-22, .0, 6], [24, .14, 5.2], [4, .28, 7]];
+      for (const [dx, delay, r] of specs) {
+        const q = clamp((progress - delay) / .7, 0, 1);
+        if (!q || q >= 1) continue;
+        const hx = w / 2 + dx + Math.sin(q * 5 + dx) * 5, hy = w * .44 - q * 38;
+        ctx.globalAlpha = q < .2 ? q / .2 : (1 - q) / .8;
+        ctx.fillStyle = '#eb7c99';
+        ctx.beginPath();
+        ctx.moveTo(hx, hy + r * .65);
+        ctx.bezierCurveTo(hx - r * 1.25, hy - r * .2, hx - r * .75, hy - r * 1.15, hx, hy - r * .35);
+        ctx.bezierCurveTo(hx + r * .75, hy - r * 1.15, hx + r * 1.25, hy - r * .2, hx, hy + r * .65);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+    const petNow = () => {
+      stopPet();
+      if (typeof Chime !== 'undefined' && typeof Chime.toy === 'function') Chime.toy('pet');
+      petStatus.textContent = frTypo(t('companion.petted', { name: companionName() }));
+      if (reducedMotion()) {
+        paint('cheer', 0);
+        drawHearts(big, .45);
+        petTimer = setTimeout(() => { petTimer = 0; paint('idle', 0); }, 1400);
+        return;
+      }
+      const start = performance.now();
+      const step = now => {
+        const q = clamp((now - start) / 1400, 0, 1);
+        paint('cheer', (now - start) / 1000);
+        drawHearts(big, q);
+        if (q < 1) petRaf = requestAnimationFrame(step);
+        else { petRaf = 0; paint('idle', 0); }
+      };
+      petRaf = requestAnimationFrame(step);
+    };
+    big.classList.add('companion-pettable');
+    big.addEventListener('click', petNow);
+    const petBtn = h('button', { class: 'btn btn-ghost btn-sm', type: 'button', 'aria-label': t('companion.petLabel', { name: companionName() }), onclick: petNow }, icon('sparkle'), t('companion.pet'));
     ['', ...COMPANION_WEAR].forEach((id, i) => {
       const cv = h('canvas', { 'aria-hidden': 'true' }), open = unlocked.includes(id);
       paintCompanion(cv, { species: c.species, wear: id, pose: 'idle' }, 52);   // en entier : le sac et la cape se voient
       wardrobe.append(h('button', { type: 'button', role: 'radio', 'data-wear': id, disabled: open ? null : true, onclick: () => {
         if (!wearCompanion(id)) return;
+        stopPet();
         commit();
         paint();
       } }, cv, h('span', {}, t(id ? 'companion.wear.' + id : 'companion.wearNone')),
@@ -118,11 +164,12 @@ function openCompanionSheet() {
     });
     paint();
     body.append(big,
+      h('div', { class: 'companion-pet-row' }, petBtn, petStatus),
       h('p', { class: 'companion-level' }, t('companion.levelLine', { species: t('companion.species.' + c.species), level })),
       h('p', { class: 'note' }, next ? t('companion.progress', { time: together, next: fmtMin(Math.ceil(next.left)), thing: t('companion.wearThing.' + next.wear) })
         : t('companion.progressMax', { time: together })),
       h('p', { class: 'companion-word' }, t('companion.quote', { word: companionWord() })),
       h('h3', { class: 'section-title' }, t('companion.wardrobe')), wardrobe,
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: () => openCompanionChoice({ edit: true }) }, t('companion.edit')));
-  });
+  }, { onClose: stopPet });
 }

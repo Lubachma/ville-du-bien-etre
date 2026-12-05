@@ -21,7 +21,7 @@ function future(a) {
   doc.city.tiles.push({ id: 'tx', item: 'eolienne', x: 6, y: 6, at: 1.8e12, paid: 1e6 });
   doc.activities[0].anchor = 'après le café';
   doc.history = [{ id: 'h1', name: 'Lecture', cat: 'esprit', min: 10, ok: true, reward: 1e6, at: Date.parse('2026-10-16T08:00:00Z'), source: 'direct', mode: 'focus',
-    elapsedSec: 600, routineRunId: '', routineStep: 0, returnPct: 0, day: '2026-10-16', note: 'bien' }];
+    elapsedSec: 600, routineRunId: '', routineStep: 0, returnPct: 0, day: '2026-10-16', futureTag: 'bien' }];
   doc.companion = { species: 'renard', name: 'Roux', since: 1.8e12, minutes: 300, wear: '' };
   return doc;
 }
@@ -34,7 +34,7 @@ function assertKept(out, doc) {
   assert.equal(out.gifts['quest:2026-10-21'], 1.8e12);
   assert.deepEqual(out.city.tiles.find(t => t.id === 'tx'), doc.city.tiles.find(t => t.id === 'tx'));
   assert.equal(out.activities.find(x => x.id === doc.activities[0].id).anchor, 'après le café');
-  assert.equal(out.history.find(e => e.id === 'h1').note, 'bien');
+  assert.equal(out.history.find(e => e.id === 'h1').futureTag, 'bien');
   assert.deepEqual(out.companion, doc.companion);
 }
 // Un onglet ouvert sur un stockage qui contient `doc` (un objet, ou le texte tel quel).
@@ -62,7 +62,7 @@ test('compat : un onglet en retard ne perd rien de ce qu\'il ne connaît pas', (
   assert.equal('onboarded' in S.settings, false);
   assert.equal('quest:2026-10-21' in S.gifts, false);
   assert.equal('anchor' in S.activities[0], false);
-  assert.equal('note' in S.history[0], false);
+  assert.equal('futureTag' in S.history[0], false);
   assert.equal(S.companion, null);
 });
 

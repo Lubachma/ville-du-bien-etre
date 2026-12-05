@@ -63,8 +63,9 @@ function renderPwaStatus() {
 // fermée, elle peut garder un texte que la personne a laissé.
 function hasTypedText(inSheet = false) {
   const sheetCounts = inSheet && !$('#sheet').hidden;
+  const sessionHidden = $('#session') && $('#session').hidden;
   return $$('input:not([type]), input[type="text"], input[type="search"], textarea').some(field => {
-    if (field.readOnly || (field.closest('#sheet') && !sheetCounts)) return false;
+    if (field.readOnly || (field.closest('#sheet') && !sheetCounts) || (sessionHidden && field.closest('#session'))) return false;
     const value = field.value.trim();
     return value !== '' && value !== field.defaultValue.trim();
   });

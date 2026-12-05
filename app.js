@@ -230,15 +230,27 @@ const WISH_LIKES = {
   foyer: ['fleurs', 'haie', 'banc', 'potager'], esprit: ['banc', 'arbre', 'livres', 'lanterne'], corps: ['arbre', 'fanions', 'banc', 'fleurs'],
   calme: ['cerisier', 'etang', 'pasjaponais', 'lanterne'], crea: ['lampadaire', 'fanions', 'statue', 'fleurs'],
 };
-// Ambiances sonores pendant les séances (51-ambience.js) ; « none » par défaut.
-const AMBIENCES = ['none', 'rain', 'waves', 'fire', 'wind', 'brown'];
+// Paysages de l'île (personnalisation de la ville, 35-city.js).
+const ISLANDS = ['meadow', 'coast', 'alpine', 'clouds'];
+// Ambiances sonores pendant les séances (51-ambience.js) ; « none » par défaut, « weather » suit la météo de la ville.
+const AMBIENCES = ['none', 'rain', 'waves', 'fire', 'wind', 'brown', 'stream', 'crickets', 'weather'];
+const AMBIENCE_MIX = ['none', 'rain', 'waves', 'fire', 'wind', 'brown', 'stream', 'crickets'];
 // Compagnon : trois animaux, dix niveaux de complicité (minutes de séances ensemble), neuf accessoires (COMPANION_WEAR[i] au
-// niveau i + 2), un nom de 20 caractères au plus ; respiration guidée des séances Calme : 5 s pour inspirer, 5 s pour expirer.
+// niveau i + 2), un nom de 20 caractères au plus ; cadences de respiration guidée des séances Calme (5-5 par défaut).
 const COMPANION_SPECIES = ['lapin', 'marmotte', 'ourson'];
 const COMPANION_LEVELS = [0, 20, 60, 120, 240, 420, 660, 960, 1320, 1800];
 const COMPANION_WEAR = ['echarpe', 'bonnet', 'lunettes', 'couronne', 'noeud', 'paille', 'sac', 'casque', 'cape'];
 const COMPANION_NAME_MAX = 20;
 const BREATH_MS = 5000;
+const BREATH_PATTERN_ORDER = ['5-5', '4-6', '4-4-4-4', '4-7-8', '2-1-6'];
+const BREATH_PATTERNS = {
+  '5-5': [['in', 5], ['out', 5]],
+  '4-6': [['in', 4], ['out', 6]],
+  '4-4-4-4': [['in', 4], ['hold', 4], ['out', 4], ['rest', 4]],
+  '4-7-8': [['in', 4], ['hold', 7], ['out', 8]],
+  '2-1-6': [['in', 2], ['in2', 1], ['out', 6]],
+};
+const SESSION_NOTE_MAX = 80;
 const SOUTH_TZ = ['Australia/', 'Antarctica/', 'America/Argentina/', 'Pacific/Auckland', 'Pacific/Chatham', 'Pacific/Fiji', 'Pacific/Tongatapu',
   'Pacific/Noumea', 'Pacific/Port_Moresby', 'America/Santiago', 'America/Punta_Arenas', 'America/Sao_Paulo', 'America/Montevideo', 'America/Asuncion',
   'America/La_Paz', 'America/Lima', 'Africa/Johannesburg', 'Africa/Maputo', 'Africa/Harare', 'Africa/Lusaka', 'Africa/Windhoek', 'Africa/Gaborone',
@@ -1828,6 +1840,262 @@ DICT.fr = {
   'welcome.pasteLine': 'Ville trouvée dans le presse-papiers :',
   'welcome.pasteRestore': 'Reprendre cette ville',
   'welcome.pasteNone': 'Pas de ville dans le presse-papiers. Copie-la d’abord dans Safari, ou colle-la dans Réglages → Sauvegarde.',
+
+  // Étape 7 : ambiances enrichies et mixage à deux couches.
+  'ambience.stream': 'Ruisseau',
+  'ambience.crickets': 'Grillons du soir',
+  'ambience.weather': 'Météo de la ville',
+  'ambience.buttonMix': 'Ambiance : {a} + {b}',
+  'ambience.mixLabel': 'Seconde ambiance',
+  'ambience.mixVolume': 'Volume de la seconde',
+
+  // Étape 7 : cadences de respiration avancées.
+  'breath.in2': 'Petite reprise',
+  'breath.hold': 'Retiens doucement',
+  'breath.rest': 'Pause vide',
+  'breath.sec': '{n}\u00a0s',
+  'breath.help.4-6': '4 secondes pour inspirer, 6 pour expirer',
+  'breath.help.4-4-4-4': '4 secondes à chaque côté du carré',
+  'breath.help.4-7-8': '4 secondes d’inspiration, 7 de rétention, 8 d’expiration',
+  'breath.help.2-1-6': 'Double inspiration nasale, puis longue expiration douce',
+  'breath.patternTitle': 'Cadence de respiration',
+  'breath.patternNote': 'Ton compagnon suit exactement cette cadence avec ses pattes et son souffle.',
+  'breath.patternButton': 'Rythme : {name}',
+  'breath.pattern.5-5': 'Cohérence 5-5',
+  'breath.pattern.4-6': 'Apaisante 4-6',
+  'breath.pattern.4-4-4-4': 'Carrée 4-4-4-4',
+  'breath.pattern.4-7-8': 'Sommeil 4-7-8',
+  'breath.pattern.2-1-6': 'Soupir 2-1-6',
+  'breath.desc.5-5': '5\u00a0s inspire · 5\u00a0s expire — équilibre calme',
+  'breath.desc.4-6': '4\u00a0s inspire · 6\u00a0s expire — relâcher la pression',
+  'breath.desc.4-4-4-4': '4\u00a0s inspire · 4\u00a0s pause · 4\u00a0s expire · 4\u00a0s pause',
+  'breath.desc.4-7-8': '4\u00a0s inspire · 7\u00a0s pause · 8\u00a0s expire — détente profonde',
+  'breath.desc.2-1-6': '2\u00a0s inspire + 1\u00a0s reprise · 6\u00a0s longue expiration',
+
+  // Étape 7 : pratiques guidées (respiration, méditation, relaxation, yoga doux, yoga nidra).
+  'practice.title': 'Pratiques guidées',
+  'practice.sub': 'Respirations, méditation, relaxation, yoga doux et yoga nidra pas à pas',
+  'practice.choose': 'Choisir une pratique',
+  'practice.tone': 'Repère sonore doux à chaque étape',
+  'practice.toneNote': 'Un très léger bol cristallin te guide même les yeux fermés.',
+  'practice.stepsHeading': 'Voir les étapes de la séance',
+  'practice.stepCount': 'Étape {n} / {total}',
+  'practice.fam.breath': 'Respiration',
+  'practice.famSub.breath': '5 rythmes guidés',
+  'practice.famIntro.breath': 'Choisis un rythme adapté à ton instant. Ton compagnon respire avec toi pour donner le tempo.',
+  'practice.fam.meditation': 'Méditation',
+  'practice.famSub.meditation': 'Présence & bienveillance',
+  'practice.famIntro.meditation': 'Des repères simples et spacieux pour poser l’attention sans rien forcer.',
+  'practice.fam.relaxation': 'Relaxation',
+  'practice.famSub.relaxation': 'Scan corporel & détente',
+  'practice.famIntro.relaxation': 'Relâche chaque partie du corps une à une, au rythme du chrono.',
+  'practice.fam.yoga': 'Yoga doux',
+  'practice.famSub.yoga': 'Réveil & décompression',
+  'practice.famIntro.yoga': 'Des enchaînements accessibles au sol ou debout, en activité libre pour pratiquer à ton rythme.',
+  'practice.fam.nidra': 'Yoga Nidra',
+  'practice.famSub.nidra': 'Repos profond en 7 étapes',
+  'practice.famIntro.nidra': 'Allonge-toi confortablement, yeux fermés si tu le souhaites. Le repère sonore annonce chaque transition en douceur.',
+
+  'practice.prog.breath-coherent': 'Cohérence cardiaque (5-5)',
+  'practice.progDesc.breath-coherent': 'Six respirations régulières par minute pour apaiser le cœur et l’esprit.',
+  'practice.prog.breath-evening': 'Souffle du soir (4-6)',
+  'practice.progDesc.breath-evening': 'Une expiration plus longue pour signaler au corps qu’il peut relâcher.',
+  'practice.prog.breath-box': 'Respiration carrée (4-4-4-4)',
+  'practice.progDesc.breath-box': 'Quatre temps égaux pour retrouver ancrage et clarté mentale.',
+  'practice.prog.breath-478': 'Détente profonde (4-7-8)',
+  'practice.progDesc.breath-478': 'Un rythme lent idéal avant le repos ou après une journée chargée.',
+  'practice.prog.breath-sigh': 'Soupir physiologique (2-1-6)',
+  'practice.progDesc.breath-sigh': 'Deux inspirations suivies d’une longue expiration : soulagement rapide.',
+  'practice.prog.med-anchor': 'Ancrage sur le souffle',
+  'practice.progDesc.med-anchor': 'Revenir doucement aux sensations présentes, pensée après pensée.',
+  'practice.prog.med-kindness': 'Méditation de bienveillance',
+  'practice.progDesc.med-kindness': 'Cultiver une chaleur tranquille envers les autres et envers toi-même.',
+  'practice.prog.relax-scan': 'Scan corporel complet',
+  'practice.progDesc.relax-scan': 'Parcourir le corps du visage jusqu’aux pieds pour dissoudre les tensions.',
+  'practice.prog.relax-jacobson': 'Relâchement progressif (Jacobson)',
+  'practice.progDesc.relax-jacobson': 'Contracter légèrement 4 secondes, puis relâcher d’un coup et savourer la détente.',
+  'practice.prog.yoga-wake': 'Yoga doux du matin',
+  'practice.progDesc.yoga-wake': 'Six postures fluides pour réveiller la colonne et ouvrir la respiration.',
+  'practice.prog.yoga-evening': 'Yoga restauratif du soir',
+  'practice.progDesc.yoga-evening': 'Postures lentes au sol pour dénouer le dos, les hanches et les jambes.',
+  'practice.prog.nidra-deep': 'Yoga Nidra complet',
+  'practice.progDesc.nidra-deep': 'Installation, intention (Sankalpa), rotation de conscience, souffle, sensations et retour.',
+
+  'practice.step.breath-coherent.settle.title': 'S’installer',
+  'practice.step.breath-coherent.settle.text': 'Pose les pieds à plat, relâche les épaules et laisse ton ventre s’assouplir.',
+  'practice.step.breath-coherent.flow.title': 'Rythme régulier 5-5',
+  'practice.step.breath-coherent.flow.text': 'Inspire 5 secondes par le nez, expire 5 secondes sans pause forcée, comme une vague calme.',
+  'practice.step.breath-coherent.return.title': 'Intégrer',
+  'practice.step.breath-coherent.return.text': 'Laisse la respiration redevenir libre et remarque le calme installé dans la poitrine.',
+
+  'practice.step.breath-evening.settle.title': 'Se déposer',
+  'practice.step.breath-evening.settle.text': 'Desserre la mâchoire, abaisse les épaules et pose les mains sur le ventre ou les cuisses.',
+  'practice.step.breath-evening.soften.title': 'Allonger l’expiration',
+  'practice.step.breath-evening.soften.text': 'Inspire doucement sur 4 secondes, puis laisse l’air s’échapper sur 6 secondes, lentement.',
+  'practice.step.breath-evening.return.title': 'Repos',
+  'practice.step.breath-evening.return.text': 'Respire naturellement et garde cette sensation d’espace pour la suite de ta soirée.',
+
+  'practice.step.breath-box.settle.title': 'Prendre appui',
+  'practice.step.breath-box.settle.text': 'Redresse doucement le dos et sens le contact stable du siège ou du sol.',
+  'practice.step.breath-box.square.title': 'Tracer le carré',
+  'practice.step.breath-box.square.text': 'Inspire 4\u00a0s, retiens 4\u00a0s sans tension, expire 4\u00a0s, pause 4\u00a0s. Un mouvement fluide.',
+  'practice.step.breath-box.return.title': 'Clarté',
+  'practice.step.breath-box.return.text': 'Relâche le compte et observe ton esprit un peu plus posé et disponible.',
+
+  'practice.step.breath-478.settle.title': 'Détendre le visage',
+  'practice.step.breath-478.settle.text': 'Pose le bout de la langue juste derrière les dents du haut et adoucis le front.',
+  'practice.step.breath-478.deep.title': 'Cycle 4-7-8',
+  'practice.step.breath-478.deep.text': 'Inspire en silence sur 4\u00a0s, retiens doucement sur 7\u00a0s, puis expire longuement sur 8\u00a0s.',
+  'practice.step.breath-478.return.title': 'Calme profond',
+  'practice.step.breath-478.return.text': 'Laisse le corps respirer de lui-même, lourd et paisible.',
+
+  'practice.step.breath-sigh.settle.title': 'Relâcher la garde',
+  'practice.step.breath-sigh.settle.text': 'Laisse tomber les épaules et observe simplement où tu ressens de la tension.',
+  'practice.step.breath-sigh.sigh.title': 'Double inspiration, long soupir',
+  'practice.step.breath-sigh.sigh.text': 'Inspire par le nez, ajoute une petite reprise au sommet, puis expire lentement par la bouche.',
+  'practice.step.breath-sigh.return.title': 'Souffle libre',
+  'practice.step.breath-sigh.return.text': 'Reviens à une respiration naturelle et ressens le relâchement immédiat.',
+
+  'practice.step.med-anchor.posture.title': 'Posture confortable',
+  'practice.step.med-anchor.posture.text': 'Assieds-toi droit mais souple, les mains posées, les yeux clos ou mi-clos.',
+  'practice.step.med-anchor.body.title': 'Poids et contacts',
+  'practice.step.med-anchor.body.text': 'Sens les points d’appui de ton corps, les sons alentour, la température de l’air.',
+  'practice.step.med-anchor.breath.title': 'Suivre le souffle',
+  'practice.step.med-anchor.breath.text': 'Observe le va-et-vient naturel de l’air au bout du nez ou dans le ventre, sans le modifier.',
+  'practice.step.med-anchor.clouds.title': 'Laisser passer les pensées',
+  'practice.step.med-anchor.clouds.text': 'Quand une pensée t’emporte, remarque-la avec douceur comme un nuage, puis reviens au souffle.',
+  'practice.step.med-anchor.return.title': 'Ouvrir l’attention',
+  'practice.step.med-anchor.return.text': 'Élargis ta présence à la pièce entière, bouge les doigts et rouvre doucement les yeux.',
+
+  'practice.step.med-kindness.posture.title': 'Arriver ici',
+  'practice.step.med-kindness.posture.text': 'Installe-toi confortablement et prends trois respirations lentes pour arriver dans ce moment.',
+  'practice.step.med-kindness.moment.title': 'Douceur du cœur',
+  'practice.step.med-kindness.moment.text': 'Pose une main sur la poitrine si cela te fait du bien, et sens la chaleur tranquille qui s’y trouve.',
+  'practice.step.med-kindness.someone.title': 'Penser à quelqu’un d’aimé',
+  'practice.step.med-kindness.someone.text': 'Évoque une personne ou un animal qui t’est cher. Souhaite-lui en silence paix, santé et douceur.',
+  'practice.step.med-kindness.self.title': 'Se tourner vers soi',
+  'practice.step.med-kindness.self.text': 'Offre-toi ces mêmes mots simples : « Puissé-je être en paix, en sécurité et avancer avec douceur. »',
+  'practice.step.med-kindness.return.title': 'Emporter cette chaleur',
+  'practice.step.med-kindness.return.text': 'Respire profondément une dernière fois et garde cette bienveillance pour le reste de ta journée.',
+
+  'practice.step.relax-scan.face.title': 'Visage et mâchoire',
+  'practice.step.relax-scan.face.text': 'Lisse le front, desserre les paupières et laisse la mâchoire s’entrouvrir légèrement.',
+  'practice.step.relax-scan.shoulders.title': 'Nuque et épaules',
+  'practice.step.relax-scan.shoulders.text': 'À chaque expiration, laisse les épaules s’éloigner des oreilles et le cou se dénouer.',
+  'practice.step.relax-scan.arms.title': 'Bras et mains',
+  'practice.step.relax-scan.arms.text': 'Sens les coudes, les poignets et chaque doigt devenir plus lourds et chauds.',
+  'practice.step.relax-scan.chest.title': 'Poitrine et ventre',
+  'practice.step.relax-scan.chest.text': 'Observe le thorax qui s’ouvre et le ventre qui se relâche librement au fil du souffle.',
+  'practice.step.relax-scan.back.title': 'Dos et bassin',
+  'practice.step.relax-scan.back.text': 'Dépose tout le poids du dos et des hanches dans ton support, vertèbre après vertèbre.',
+  'practice.step.relax-scan.legs.title': 'Jambes et pieds',
+  'practice.step.relax-scan.legs.text': 'Détends les cuisses, les genoux, les mollets, jusqu’aux chevilles et aux orteils.',
+  'practice.step.relax-scan.whole.title': 'Corps entier apaisé',
+  'practice.step.relax-scan.whole.text': 'Savoure la sensation globale de légèreté et de calme dans tout ton corps.',
+
+  'practice.step.relax-jacobson.hands.title': 'Mains et avant-bras',
+  'practice.step.relax-jacobson.hands.text': 'Serre doucement les poings 4 secondes en inspirant… puis relâche complètement en expirant.',
+  'practice.step.relax-jacobson.shoulders.title': 'Épaules et haut du dos',
+  'practice.step.relax-jacobson.shoulders.text': 'Monte les épaules vers les oreilles 4 secondes… puis laisse-les tomber lourdement d’un coup.',
+  'practice.step.relax-jacobson.face.title': 'Visage et front',
+  'practice.step.relax-jacobson.face.text': 'Plisse légèrement les yeux et le front 4 secondes… puis relâche tout et lisse les traits.',
+  'practice.step.relax-jacobson.legs.title': 'Jambes et pieds',
+  'practice.step.relax-jacobson.legs.text': 'Contracte doucement les cuisses et fléchis les pieds 4 secondes… puis relâche totalement.',
+  'practice.step.relax-jacobson.whole.title': 'Savourer le contraste',
+  'practice.step.relax-jacobson.whole.text': 'Reste immobile et ressens la chaleur douce qui remplace les tensions relâchées.',
+
+  'practice.step.yoga-wake.mountain.title': 'Montagne (Tadasana)',
+  'practice.step.yoga-wake.mountain.text': 'Debout, pieds ancrés largeur du bassin. Allonge le sommet du crâne et respire pleinement.',
+  'practice.step.yoga-wake.reach.title': 'Étirement latéral',
+  'practice.step.yoga-wake.reach.text': 'Lève les bras vers le ciel, puis incline doucement le buste à droite, puis à gauche.',
+  'practice.step.yoga-wake.catcow.title': 'Chat et Vache',
+  'practice.step.yoga-wake.catcow.text': 'À quatre pattes : creuse doucement le dos à l’inspiration, arrondis-le en douceur à l’expiration.',
+  'practice.step.yoga-wake.fold.title': 'Flexion douce vers l’avant',
+  'practice.step.yoga-wake.fold.text': 'Genoux souples, laisse le buste et la tête pendre librement pour dénouer la nuque.',
+  'practice.step.yoga-wake.twist.title': 'Torsion assise',
+  'practice.step.yoga-wake.twist.text': 'Assis, dos long, tourne doucement le buste d’un côté sur plusieurs souffles, puis de l’autre.',
+  'practice.step.yoga-wake.child.title': 'Posture de l’enfant',
+  'practice.step.yoga-wake.child.text': 'Assieds-toi sur les talons, front posé au sol ou sur les mains, et respire dans le bas du dos.',
+
+  'practice.step.yoga-evening.child.title': 'Posture de l’enfant',
+  'practice.step.yoga-evening.child.text': 'Dépose le front et les bras vers l’avant ou le long du corps. Laisse la journée s’éloigner.',
+  'practice.step.yoga-evening.catcow.title': 'Mobilité lente du dos',
+  'practice.step.yoga-evening.catcow.text': 'Enchaîne Chat et Vache très lentement, en synchronisant chaque mouvement avec une longue expiration.',
+  'practice.step.yoga-evening.butterfly.title': 'Papillon doux',
+  'practice.step.yoga-evening.butterfly.text': 'Plantes de pieds jointes, genoux ouverts, penche légèrement le buste sans forcer.',
+  'practice.step.yoga-evening.supine.title': 'Torsion allongée',
+  'practice.step.yoga-evening.supine.text': 'Sur le dos, laisse les genoux basculer ensemble d’un côté, puis de l’autre, épaules lourdes.',
+  'practice.step.yoga-evening.wall.title': 'Jambes détendues',
+  'practice.step.yoga-evening.wall.text': 'Ramène les genoux contre la poitrine en berçant le bas du dos, ou lève les jambes contre un mur.',
+  'practice.step.yoga-evening.savasana.title': 'Savasana',
+  'practice.step.yoga-evening.savasana.text': 'Allonge-toi complètement, paumes ouvertes vers le ciel, et laisse tout effort se dissoudre.',
+
+  'practice.step.nidra-deep.settle.title': '1. Installation (Savasana)',
+  'practice.step.nidra-deep.settle.text': 'Allonge-toi confortablement, au chaud. Laisse le corps s’enfoncer dans le sol, immobile et soutenu.',
+  'practice.step.nidra-deep.sankalpa.title': '2. Intention (Sankalpa)',
+  'practice.step.nidra-deep.sankalpa.text': 'Formule une phrase courte et positive au présent pour toi-même, et répète-la trois fois en silence.',
+  'practice.step.nidra-deep.rotation.title': '3. Rotation de conscience',
+  'practice.step.nidra-deep.rotation.text': 'Porte simplement ton attention, sans bouger : main droite, bras, épaule, jambe droite… puis tout le côté gauche, le dos, le visage.',
+  'practice.step.nidra-deep.breath.title': '4. Conscience du souffle',
+  'practice.step.nidra-deep.breath.text': 'Suis le souffle naturel qui monte et descend dans le ventre. Compte à rebours doucement si tu le souhaites.',
+  'practice.step.nidra-deep.opposites.title': '5. Sensations opposées',
+  'practice.step.nidra-deep.opposites.text': 'Ressens le corps très lourd et ancré… puis imagine-le léger comme un nuage posé dans l’air.',
+  'practice.step.nidra-deep.visual.title': '6. Refuge intérieur',
+  'practice.step.nidra-deep.visual.text': 'Imagine un lieu paisible qui t’appartient — jardin, mer ou clairière — et répète ton Sankalpa trois fois.',
+  'practice.step.nidra-deep.return.title': '7. Retour en douceur',
+  'practice.step.nidra-deep.return.text': 'Écoute les bruits autour de toi, remue doucement les doigts et les orteils, étire-toi et reviens à ton rythme.',
+
+  // Étape 7 : paysages d'île et timelapse de la ville.
+  'island.title': 'Paysage de ton île',
+  'island.meadow': 'Prairie',
+  'island.coast': 'Bord de mer',
+  'island.alpine': 'Montagne',
+  'island.clouds': 'Nuages',
+  'timelapse.button': 'Revoir ma ville pousser',
+  'timelapse.title': 'Ta ville au fil du temps',
+  'timelapse.play': 'Lire',
+  'timelapse.pause': 'Pause',
+  'timelapse.replay': 'Revoir',
+  'timelapse.speed': '{n}×',
+  'timelapse.startLabel': { one: 'Départ · {n}\u00a0élément · {date}', other: 'Départ · {n}\u00a0éléments · {date}' },
+  'timelapse.stepLabel': 'Étape {step}/{total} · {item} · {date}',
+
+  // Étape 7 : caresser son compagnon.
+  'companion.pet': 'Caresser',
+  'companion.petLabel': 'Caresser {name}',
+  'companion.petted': '{name} ronronne de bonheur !',
+
+  // Étape 7 : petit mot souvenir de séance.
+  'note.label': 'Un petit mot souvenir ? (facultatif)',
+  'note.placeholder': 'Un souvenir…',
+  'note.save': 'Garder',
+  'note.saved': 'Souvenir gardé dans le Journal.',
+
+  // Étape 7 : La Gazette de ta ville.
+  'gazette.title': 'La Gazette de ta ville',
+  'gazette.open': 'Lire la Gazette',
+  'gazette.edition': 'Édition n°\u00a0{n} · {date}',
+  'gazette.empty': 'Ta ville vient de s’éveiller : ses premières nouvelles paraîtront après ta prochaine séance.',
+  'gazette.colophon': 'Écrite localement sur ton appareil, rien que pour toi.',
+  'gazette.headline.built': '{item} inaugure une nouvelle page à {city}',
+  'gazette.headline.domain': 'Un souffle {of} traverse {city}',
+  'gazette.headline.gentle': 'Semaine paisible et vivante dans les rues de {city}',
+  'gazette.headline.calm': 'Matin tranquille et ciel clair au-dessus de {city}',
+  'gazette.tag.life': 'Vie locale',
+  'gazette.tag.town': 'Architecture',
+  'gazette.tag.companion': 'Carnet du compagnon',
+  'gazette.tag.harmony': 'Échos de la place',
+  'gazette.tag.note': 'Mot glissé au carnet',
+  'gazette.story.practice': { one: '{time} prises pour toi sur {n}\u00a0jour actif, avec {cat} à l’honneur.', other: '{time} prises pour toi sur {n}\u00a0jours actifs, avec {cat} à l’honneur.' },
+  'gazette.story.practiceSolo': { one: '{time} de pratique savourées sur {n}\u00a0jour actif.', other: '{time} de pratique savourées sur {n}\u00a0jours actifs.' },
+  'gazette.story.builtOne': { m: '{item} vient d’être inauguré et illumine un nouveau coin de la ville.', f: '{item} vient d’être inaugurée et illumine un nouveau coin de la ville.' },
+  'gazette.story.builtMany': '{n} nouveautés ont pris place ces derniers jours, dont {item} ({total} éléments au total).',
+  'gazette.story.townQuiet': { one: 'Ton île ({island}) abrite {n}\u00a0élément et attend sereinement sa prochaine pierre.', other: 'Ton île ({island}) abrite {n}\u00a0éléments et attend sereinement sa prochaine pierre.' },
+  'gazette.story.companion': '{name} (complicité niveau {level}) a été aperçu en balade tranquille sur les chemins.',
+  'gazette.story.companionWear': '{name} (complicité niveau {level}) portait fièrement {thing} en traversant la place.',
+  'gazette.story.visitor': { one: '{name} est passé saluer les habitants ces derniers jours.', other: '{name} sont passés saluer les habitants ces derniers jours.' },
+  'gazette.story.harmony': { one: 'La ville brille de {n}\u00a0étoile d’harmonie.', other: 'La ville brille de {n}\u00a0étoiles d’harmonie.' },
+  'gazette.story.note': '« {note} » — noté après {name}.',
 };
 
 
@@ -3125,6 +3393,262 @@ DICT.en = {
   'welcome.pasteLine': 'Town found on the clipboard:',
   'welcome.pasteRestore': 'Bring back this town',
   'welcome.pasteNone': 'No town on the clipboard. Copy it in Safari first, or paste it in Settings → Backup.',
+
+  // Step 7: enriched ambiences and two-layer mixer.
+  'ambience.stream': 'Stream',
+  'ambience.crickets': 'Evening crickets',
+  'ambience.weather': 'Town weather',
+  'ambience.buttonMix': 'Ambience: {a} + {b}',
+  'ambience.mixLabel': 'Second layer',
+  'ambience.mixVolume': 'Second layer volume',
+
+  // Step 7: advanced breathing patterns.
+  'breath.in2': 'Top-up inhale',
+  'breath.hold': 'Hold softly',
+  'breath.rest': 'Gentle pause',
+  'breath.sec': '{n}\u00a0s',
+  'breath.help.4-6': '4 seconds to breathe in, 6 to breathe out',
+  'breath.help.4-4-4-4': '4 seconds on each side of the box',
+  'breath.help.4-7-8': '4 seconds in, 7 seconds hold, 8 seconds out',
+  'breath.help.2-1-6': 'Double nasal inhale, then a long soft exhale',
+  'breath.patternTitle': 'Breathing rhythm',
+  'breath.patternNote': 'Your companion follows this exact rhythm with its paws and breath.',
+  'breath.patternButton': 'Rhythm: {name}',
+  'breath.pattern.5-5': 'Coherent 5-5',
+  'breath.pattern.4-6': 'Soothing 4-6',
+  'breath.pattern.4-4-4-4': 'Box 4-4-4-4',
+  'breath.pattern.4-7-8': 'Unwind 4-7-8',
+  'breath.pattern.2-1-6': 'Sigh 2-1-6',
+  'breath.desc.5-5': '5\u00a0s in · 5\u00a0s out — steady calm balance',
+  'breath.desc.4-6': '4\u00a0s in · 6\u00a0s out — ease tension',
+  'breath.desc.4-4-4-4': '4\u00a0s in · 4\u00a0s hold · 4\u00a0s out · 4\u00a0s rest',
+  'breath.desc.4-7-8': '4\u00a0s in · 7\u00a0s hold · 8\u00a0s out — deep rest',
+  'breath.desc.2-1-6': '2\u00a0s in + 1\u00a0s top-up · 6\u00a0s long sigh out',
+
+  // Step 7: guided practices (breathing, meditation, relaxation, gentle yoga, yoga nidra).
+  'practice.title': 'Guided practices',
+  'practice.sub': 'Breathing, meditation, relaxation, gentle yoga and yoga nidra step by step',
+  'practice.choose': 'Choose a practice',
+  'practice.tone': 'Soft chime cue at each step',
+  'practice.toneNote': 'A delicate crystal bowl guides transitions even with your eyes closed.',
+  'practice.stepsHeading': 'Preview the session steps',
+  'practice.stepCount': 'Step {n} / {total}',
+  'practice.fam.breath': 'Breathing',
+  'practice.famSub.breath': '5 guided rhythms',
+  'practice.famIntro.breath': 'Pick a rhythm that suits your moment. Your companion breathes alongside you to set the pace.',
+  'practice.fam.meditation': 'Meditation',
+  'practice.famSub.meditation': 'Presence & kindness',
+  'practice.famIntro.meditation': 'Simple, spacious cues to rest your attention without forcing anything.',
+  'practice.fam.relaxation': 'Relaxation',
+  'practice.famSub.relaxation': 'Body scan & release',
+  'practice.famIntro.relaxation': 'Soften each part of the body one by one, in step with the timer.',
+  'practice.fam.yoga': 'Gentle yoga',
+  'practice.famSub.yoga': 'Morning & unwind',
+  'practice.famIntro.yoga': 'Accessible floor or standing flows, set as free activity so you can move at your own pace.',
+  'practice.fam.nidra': 'Yoga Nidra',
+  'practice.famSub.nidra': 'Deep rest in 7 stages',
+  'practice.famIntro.nidra': 'Lie down comfortably and close your eyes if you wish. The soft chime marks each transition gently.',
+
+  'practice.prog.breath-coherent': 'Coherent breathing (5-5)',
+  'practice.progDesc.breath-coherent': 'Six smooth breaths per minute to steady both heart and mind.',
+  'practice.prog.breath-evening': 'Evening exhale (4-6)',
+  'practice.progDesc.breath-evening': 'A longer breath out to signal to the body that it can unwind.',
+  'practice.prog.breath-box': 'Box breathing (4-4-4-4)',
+  'practice.progDesc.breath-box': 'Four equal sides to restore grounding and quiet focus.',
+  'practice.prog.breath-478': 'Deep rest breathing (4-7-8)',
+  'practice.progDesc.breath-478': 'A slow, soothing rhythm ideal before sleep or after a busy day.',
+  'practice.prog.breath-sigh': 'Physiological sigh (2-1-6)',
+  'practice.progDesc.breath-sigh': 'Two inhales followed by one long sigh out for swift relief.',
+  'practice.prog.med-anchor': 'Breath anchor meditation',
+  'practice.progDesc.med-anchor': 'Return gently to the present moment, one breath at a time.',
+  'practice.prog.med-kindness': 'Loving-kindness meditation',
+  'practice.progDesc.med-kindness': 'Cultivate quiet warmth towards others and towards yourself.',
+  'practice.prog.relax-scan': 'Full body scan',
+  'practice.progDesc.relax-scan': 'Travel from your face down to your toes to melt away tension.',
+  'practice.prog.relax-jacobson': 'Progressive relaxation (Jacobson)',
+  'practice.progDesc.relax-jacobson': 'Gently tense for 4 seconds, then let go all at once and feel the warmth.',
+  'practice.prog.yoga-wake': 'Gentle morning yoga',
+  'practice.progDesc.yoga-wake': 'Six flowing postures to wake up the spine and open the breath.',
+  'practice.prog.yoga-evening': 'Restorative evening yoga',
+  'practice.progDesc.yoga-evening': 'Slow floor postures to release the back, hips and tired legs.',
+  'practice.prog.nidra-deep': 'Complete Yoga Nidra',
+  'practice.progDesc.nidra-deep': 'Settling in, intention (Sankalpa), body rotation, breath, sensations and gentle return.',
+
+  'practice.step.breath-coherent.settle.title': 'Settle in',
+  'practice.step.breath-coherent.settle.text': 'Rest your feet flat, drop your shoulders and let your belly soften.',
+  'practice.step.breath-coherent.flow.title': 'Steady 5-5 wave',
+  'practice.step.breath-coherent.flow.text': 'Breathe in for 5 seconds through the nose, out for 5 seconds without strain, like a calm tide.',
+  'practice.step.breath-coherent.return.title': 'Notice the calm',
+  'practice.step.breath-coherent.return.text': 'Let your breath return to its own rhythm and feel the quiet space in your chest.',
+
+  'practice.step.breath-evening.settle.title': 'Arrive and soften',
+  'practice.step.breath-evening.settle.text': 'Unclench your jaw, lower your shoulders and rest your hands on your belly or thighs.',
+  'practice.step.breath-evening.soften.title': 'Lengthen the exhale',
+  'practice.step.breath-evening.soften.text': 'Breathe in smoothly for 4 seconds, then let the air drift out slowly over 6 seconds.',
+  'practice.step.breath-evening.return.title': 'Rest',
+  'practice.step.breath-evening.return.text': 'Breathe naturally and carry this quiet ease into the rest of your evening.',
+
+  'practice.step.breath-box.settle.title': 'Find your base',
+  'practice.step.breath-box.settle.text': 'Lengthen your spine gently and notice the steady support beneath you.',
+  'practice.step.breath-box.square.title': 'Trace the box',
+  'practice.step.breath-box.square.text': 'Inhale 4\u00a0s, hold softly 4\u00a0s, exhale 4\u00a0s, rest 4\u00a0s. Smooth and unhurried.',
+  'practice.step.breath-box.return.title': 'Quiet clarity',
+  'practice.step.breath-box.return.text': 'Let go of the count and notice how steady and clear your mind feels.',
+
+  'practice.step.breath-478.settle.title': 'Soften your face',
+  'practice.step.breath-478.settle.text': 'Rest the tip of your tongue gently behind your upper teeth and smooth your brow.',
+  'practice.step.breath-478.deep.title': '4-7-8 cycle',
+  'practice.step.breath-478.deep.text': 'Breathe in quietly for 4\u00a0s, hold gently for 7\u00a0s, then sigh out steadily for 8\u00a0s.',
+  'practice.step.breath-478.return.title': 'Deep calm',
+  'practice.step.breath-478.return.text': 'Let the body breathe on its own, heavy, warm and peaceful.',
+
+  'practice.step.breath-sigh.settle.title': 'Drop your guard',
+  'practice.step.breath-sigh.settle.text': 'Let your shoulders fall and simply notice where tension is sitting.',
+  'practice.step.breath-sigh.sigh.title': 'Double inhale, long sigh',
+  'practice.step.breath-sigh.sigh.text': 'Breathe in through your nose, add a quick top-up sip at the top, then exhale slowly through the mouth.',
+  'practice.step.breath-sigh.return.title': 'Easy breath',
+  'practice.step.breath-sigh.return.text': 'Return to natural breathing and enjoy the immediate sense of release.',
+
+  'practice.step.med-anchor.posture.title': 'Comfortable posture',
+  'practice.step.med-anchor.posture.text': 'Sit upright yet relaxed, hands resting lightly, eyes closed or softly lowered.',
+  'practice.step.med-anchor.body.title': 'Weight and contact',
+  'practice.step.med-anchor.body.text': 'Notice where your body meets the chair or floor, the sounds nearby and the air on your skin.',
+  'practice.step.med-anchor.breath.title': 'Follow the breath',
+  'practice.step.med-anchor.breath.text': 'Feel the natural rise and fall of the breath at your nose or belly, without changing it.',
+  'practice.step.med-anchor.clouds.title': 'Let thoughts drift',
+  'practice.step.med-anchor.clouds.text': 'Whenever a thought carries you away, notice it kindly like a passing cloud and return to the breath.',
+  'practice.step.med-anchor.return.title': 'Widen awareness',
+  'practice.step.med-anchor.return.text': 'Open your attention back to the room, wiggle your fingers and gently open your eyes.',
+
+  'practice.step.med-kindness.posture.title': 'Arrive here',
+  'practice.step.med-kindness.posture.text': 'Settle comfortably and take three unhurried breaths to arrive in this moment.',
+  'practice.step.med-kindness.moment.title': 'Warmth in the chest',
+  'practice.step.med-kindness.moment.text': 'Rest a hand over your heart if it feels comforting, and notice the quiet warmth there.',
+  'practice.step.med-kindness.someone.title': 'Think of someone dear',
+  'practice.step.med-kindness.someone.text': 'Picture a person or animal you care for. Silently wish them peace, health and ease.',
+  'practice.step.med-kindness.self.title': 'Turn towards yourself',
+  'practice.step.med-kindness.self.text': 'Offer yourself the same gentle words: “May I be peaceful, safe and kind to myself.”',
+  'practice.step.med-kindness.return.title': 'Carry this warmth',
+  'practice.step.med-kindness.return.text': 'Take one deep, gentle breath and bring this kindness with you into the rest of your day.',
+
+  'practice.step.relax-scan.face.title': 'Face and jaw',
+  'practice.step.relax-scan.face.text': 'Smooth your forehead, soften your eyelids and let your jaw hang slightly loose.',
+  'practice.step.relax-scan.shoulders.title': 'Neck and shoulders',
+  'practice.step.relax-scan.shoulders.text': 'With each breath out, let your shoulders drift away from your ears and your neck unwind.',
+  'practice.step.relax-scan.arms.title': 'Arms and hands',
+  'practice.step.relax-scan.arms.text': 'Feel your elbows, wrists and every finger grow warm, soft and heavy.',
+  'practice.step.relax-scan.chest.title': 'Chest and belly',
+  'practice.step.relax-scan.chest.text': 'Sense your ribcage opening gently and your belly softening with every breath.',
+  'practice.step.relax-scan.back.title': 'Back and hips',
+  'practice.step.relax-scan.back.text': 'Release the full weight of your spine and hips into what supports you, bit by bit.',
+  'practice.step.relax-scan.legs.title': 'Legs and feet',
+  'practice.step.relax-scan.legs.text': 'Soften your thighs, knees, calves, ankles and all the way to your toes.',
+  'practice.step.relax-scan.whole.title': 'Whole body at ease',
+  'practice.step.relax-scan.whole.text': 'Rest in the quiet feeling of warmth and lightness from head to toe.',
+
+  'practice.step.relax-jacobson.hands.title': 'Hands and forearms',
+  'practice.step.relax-jacobson.hands.text': 'Gently clench your fists for 4 seconds as you inhale… then let go completely as you exhale.',
+  'practice.step.relax-jacobson.shoulders.title': 'Shoulders and upper back',
+  'practice.step.relax-jacobson.shoulders.text': 'Lift your shoulders towards your ears for 4 seconds… then drop them heavily all at once.',
+  'practice.step.relax-jacobson.face.title': 'Face and brow',
+  'practice.step.relax-jacobson.face.text': 'Gently scrunch your eyes and forehead for 4 seconds… then release and smooth every feature.',
+  'practice.step.relax-jacobson.legs.title': 'Legs and feet',
+  'practice.step.relax-jacobson.legs.text': 'Tighten your thighs and flex your feet lightly for 4 seconds… then let them fall completely loose.',
+  'practice.step.relax-jacobson.whole.title': 'Feel the contrast',
+  'practice.step.relax-jacobson.whole.text': 'Stay still for a moment and savour the warm calm replacing the released tension.',
+
+  'practice.step.yoga-wake.mountain.title': 'Mountain (Tadasana)',
+  'practice.step.yoga-wake.mountain.text': 'Stand with feet hip-width apart. Lengthen through the crown of your head and breathe fully.',
+  'practice.step.yoga-wake.reach.title': 'Side stretch',
+  'practice.step.yoga-wake.reach.text': 'Reach your arms overhead, then lean gently to the right, and softly to the left.',
+  'practice.step.yoga-wake.catcow.title': 'Cat and Cow',
+  'practice.step.yoga-wake.catcow.text': 'On hands and knees: soften your belly as you breathe in, round your back smoothly as you breathe out.',
+  'practice.step.yoga-wake.fold.title': 'Soft forward fold',
+  'practice.step.yoga-wake.fold.text': 'Keep a generous bend in your knees and let your head and neck hang free.',
+  'practice.step.yoga-wake.twist.title': 'Seated twist',
+  'practice.step.yoga-wake.twist.text': 'Sitting tall, turn gently to one side for a few slow breaths, then softly to the other.',
+  'practice.step.yoga-wake.child.title': 'Child’s pose',
+  'practice.step.yoga-wake.child.text': 'Rest your hips towards your heels, forehead supported, and breathe gently into your lower back.',
+
+  'practice.step.yoga-evening.child.title': 'Child’s pose',
+  'practice.step.yoga-evening.child.text': 'Rest your forehead down and arms long or by your sides. Let the day fade away.',
+  'practice.step.yoga-evening.catcow.title': 'Slow spine waves',
+  'practice.step.yoga-evening.catcow.text': 'Move slowly through Cat and Cow, matching each gentle wave to a long breath out.',
+  'practice.step.yoga-evening.butterfly.title': 'Gentle butterfly',
+  'practice.step.yoga-evening.butterfly.text': 'Bring the soles of your feet together, let knees open comfortably and fold slightly without forcing.',
+  'practice.step.yoga-evening.supine.title': 'Reclined twist',
+  'practice.step.yoga-evening.supine.text': 'Lying on your back, let both knees rest gently to one side, then the other, shoulders heavy.',
+  'practice.step.yoga-evening.wall.title': 'Resting legs',
+  'practice.step.yoga-evening.wall.text': 'Hug your knees softly and rock your lower back, or rest your legs upright against a wall.',
+  'practice.step.yoga-evening.savasana.title': 'Savasana',
+  'practice.step.yoga-evening.savasana.text': 'Stretch out comfortably, palms turned softly upward, and let every effort melt away.',
+
+  'practice.step.nidra-deep.settle.title': '1. Settling in (Savasana)',
+  'practice.step.nidra-deep.settle.text': 'Lie down comfortably and stay warm. Let your body sink into the support beneath you, still and safe.',
+  'practice.step.nidra-deep.sankalpa.title': '2. Intention (Sankalpa)',
+  'practice.step.nidra-deep.sankalpa.text': 'Choose one short, positive phrase in the present tense for yourself, and repeat it silently three times.',
+  'practice.step.nidra-deep.rotation.title': '3. Rotation of awareness',
+  'practice.step.nidra-deep.rotation.text': 'Rest your attention gently without moving: right hand, arm, shoulder, right leg… then the left side, back and face.',
+  'practice.step.nidra-deep.breath.title': '4. Breath awareness',
+  'practice.step.nidra-deep.breath.text': 'Watch the natural breath rise and fall in your belly. Count backwards softly if you like.',
+  'practice.step.nidra-deep.opposites.title': '5. Opposite sensations',
+  'practice.step.nidra-deep.opposites.text': 'Feel the body deeply heavy and grounded… then imagine it light as a cloud resting in still air.',
+  'practice.step.nidra-deep.visual.title': '6. Inner sanctuary',
+  'practice.step.nidra-deep.visual.text': 'Visualise a peaceful place of your own — garden, shore or clearing — and repeat your Sankalpa three times.',
+  'practice.step.nidra-deep.return.title': '7. Gentle return',
+  'practice.step.nidra-deep.return.text': 'Listen to the sounds around you, wiggle fingers and toes, stretch slowly and come back at your own pace.',
+
+  // Step 7: island landscapes and town timelapse.
+  'island.title': 'Island landscape',
+  'island.meadow': 'Meadow',
+  'island.coast': 'Seaside',
+  'island.alpine': 'Mountain',
+  'island.clouds': 'Clouds',
+  'timelapse.button': 'Watch my town grow',
+  'timelapse.title': 'Your town over time',
+  'timelapse.play': 'Play',
+  'timelapse.pause': 'Pause',
+  'timelapse.replay': 'Replay',
+  'timelapse.speed': '{n}×',
+  'timelapse.startLabel': { one: 'Start · {n}\u00a0item · {date}', other: 'Start · {n}\u00a0items · {date}' },
+  'timelapse.stepLabel': 'Step {step}/{total} · {item} · {date}',
+
+  // Step 7: petting your companion.
+  'companion.pet': 'Pet',
+  'companion.petLabel': 'Pet {name}',
+  'companion.petted': '{name} is beaming with joy!',
+
+  // Step 7: optional session keepsake note.
+  'note.label': 'A one-line keepsake note? (optional)',
+  'note.placeholder': 'A brief note…',
+  'note.save': 'Keep',
+  'note.saved': 'Keepsake saved in your Journal.',
+
+  // Step 7: Town Gazette.
+  'gazette.title': 'Town Gazette',
+  'gazette.open': 'Read the Gazette',
+  'gazette.edition': 'Issue #{n} · {date}',
+  'gazette.empty': 'Your town is just waking up: its first stories will appear after your next session.',
+  'gazette.colophon': 'Written offline on your device, just for you.',
+  'gazette.headline.built': '{item} opens a fresh chapter in {city}',
+  'gazette.headline.domain': 'A gentle breeze {of} sweeps through {city}',
+  'gazette.headline.gentle': 'A calm, lively week along the lanes of {city}',
+  'gazette.headline.calm': 'Clear skies and quiet mornings over {city}',
+  'gazette.tag.life': 'Local life',
+  'gazette.tag.town': 'Architecture',
+  'gazette.tag.companion': 'Companion corner',
+  'gazette.tag.harmony': 'Square echoes',
+  'gazette.tag.note': 'Journal keepsake',
+  'gazette.story.practice': { one: '{time} taken for yourself across {n}\u00a0active day, with {cat} leading the way.', other: '{time} taken for yourself across {n}\u00a0active days, with {cat} leading the way.' },
+  'gazette.story.practiceSolo': { one: '{time} of practice enjoyed across {n}\u00a0active day.', other: '{time} of practice enjoyed across {n}\u00a0active days.' },
+  'gazette.story.builtOne': { m: '{item} has just opened, bringing a fresh corner of town to life.', f: '{item} has just opened, bringing a fresh corner of town to life.' },
+  'gazette.story.builtMany': '{n} new additions settled in recently, including {item} ({total} items in all).',
+  'gazette.story.townQuiet': { one: 'Your island ({island}) holds {n}\u00a0item and patiently awaits its next stone.', other: 'Your island ({island}) holds {n}\u00a0items and patiently awaits its next stone.' },
+  'gazette.story.companion': '{name} (friendship level {level}) was spotted enjoying an unhurried stroll along the paths.',
+  'gazette.story.companionWear': '{name} (friendship level {level}) was proudly wearing {thing} across the square.',
+  'gazette.story.visitor': { one: '{name} dropped by to say hello to the residents recently.', other: '{name} dropped by to say hello to the residents recently.' },
+  'gazette.story.harmony': { one: 'The town glows with {n}\u00a0harmony star.', other: 'The town glows with {n}\u00a0harmony stars.' },
+  'gazette.story.note': '“{note}” — jotted down after {name}.',
 };
 
 
@@ -3157,7 +3681,7 @@ function defaultState() {
     v: 2, createdAt: now, updatedAt: 0, revision: '',
     coins: 5e6, earned: 0,
     settings: { grace: 10, keepAwake: true, sound: true, theme: 'auto', lang: 'auto', restDays: 2, weekStart: 'mon', hideStreak: false, soundType: 'chime', soundVolume: 'normal', vibrate: true, sky: 'time', hemisphere: 'auto', ambient: true, rituals: true, challenges: true, mood: true,
-      ambience: 'none', ambienceVolume: 'normal', townWishes: true, companionShown: true, breathing: false },
+      ambience: 'none', ambienceVolume: 'normal', ambience2: 'none', ambience2Volume: 'soft', townWishes: true, companionShown: true, breathing: false, breathPattern: '5-5', breathTone: false },
     clock: { tz: currentTz(), maxSeen: now, lastDay: '' },
     activities: [
       { id: uid(), name: t('tpl.act.reading'), cat: 'esprit', min: 10 },
@@ -3179,7 +3703,7 @@ function defaultState() {
     ],
     draw: { pool: 'wishes', current: null, rerolls: 0, filters: { maxMin: 0, energy: 'any', place: 'any' } },
     goals: { minutes: 60, days: 3, cat: 'all', building: '' },
-    personal: { name: '' }, routines: [], routineRun: null, pauses: [], achievements: {}, sets: {}, visits: {}, gifts: {}, seasons: {},
+    personal: { name: '', island: 'meadow' }, routines: [], routineRun: null, pauses: [], achievements: {}, sets: {}, visits: {}, gifts: {}, seasons: {},
     challenges: { week: '', swapped: -1 }, postcards: {}, rituals: { week: '', month: '', year: '' }, shareId: '', townWish: null, companion: null, companionLater: 0,
     city: {
       size: 7,
@@ -3249,8 +3773,10 @@ function cleanHistory(e) {
     routineRunId: str(e.routineRunId, 40), routineStep: int(e.routineStep, 0, 5, 0),
     returnPct: int(e.returnPct, 0, 50, 0),
   };
-  // Humeur notée après la séance, de 1 à 5 ; absente sinon.
+  // Humeur notée après la séance, de 1 à 5 ; petit mot souvenir privé (80 caractères au plus) ; absents sinon.
   if (Number.isInteger(e.mood) && e.mood >= 1 && e.mood <= 5) out.mood = e.mood;
+  const note = cleanName(e.note, SESSION_NOTE_MAX);
+  if (note) out.note = note;
   if (!out.ok) {
     out.reward = 0;
     out.reason = ['away', 'closed', 'abandon'].includes(e.reason) ? e.reason : 'abandon';
@@ -3285,6 +3811,9 @@ function cleanActive(a) {
   // Respiration guidée de cette séance seulement (la première séance de l'accueil) : un booléen, et pas de clé pour les autres séances,
   // qui suivent le réglage de la personne. Un « non » est un choix : il est gardé.
   if (typeof a.breathing === 'boolean') active.breathing = a.breathing;
+  // Pratique guidée optionnelle (méditation, relaxation, yoga, yoga nidra) et cadence propre : conservées seulement si reconnues.
+  if (typeof a.practice === 'string' && typeof GUIDED_PRACTICES !== 'undefined' && own(GUIDED_PRACTICES, a.practice)) active.practice = a.practice;
+  if (typeof a.breathPattern === 'string' && own(BREATH_PATTERNS, a.breathPattern)) active.breathPattern = a.breathPattern;
   return active;
 }
 
@@ -3317,12 +3846,16 @@ function normalize(raw) {
     ambient: st.ambient !== false,
     // Rituels : bilans qui s'ouvrent d'eux-mêmes, défis de la semaine, humeur après une séance.
     rituals: st.rituals !== false, challenges: st.challenges !== false, mood: st.mood !== false,
-    // Harmonie et ambiance : son pendant les séances (aucun par défaut) et son volume, souhaits des habitants.
+    // Harmonie et ambiance : son pendant les séances (aucun par défaut), seconde ambiance optionnelle et volumes, souhaits des habitants.
     ambience: AMBIENCES.includes(st.ambience) ? st.ambience : 'none',
     ambienceVolume: own(SOUND_GAIN, st.ambienceVolume) ? st.ambienceVolume : 'normal',
+    ambience2: AMBIENCE_MIX.includes(st.ambience2) ? st.ambience2 : 'none',
+    ambience2Volume: own(SOUND_GAIN, st.ambience2Volume) ? st.ambience2Volume : 'soft',
     townWishes: st.townWishes !== false,
-    // Compagnon : affiché par défaut ; respiration guidée des séances Calme, éteinte par défaut.
+    // Compagnon : affiché par défaut ; respiration guidée des séances Calme, éteinte par défaut (cadence 5-5).
     companionShown: st.companionShown !== false, breathing: st.breathing === true,
+    breathPattern: own(BREATH_PATTERNS, st.breathPattern) ? st.breathPattern : '5-5',
+    breathTone: st.breathTone === true,
   };
   s.pauses = Array.isArray(raw.pauses) ? raw.pauses
     .filter(p => p && typeof p === 'object' && isDayKey(p.from) && (p.to === '' || (isDayKey(p.to) && p.to >= p.from)))
@@ -3360,7 +3893,8 @@ function normalize(raw) {
   } };
   const goals = obj(raw.goals);
   s.goals = { minutes: int(goals.minutes, 5, 1260, 60), days: int(goals.days, 1, 7, 3), cat: isCat(goals.cat) ? goals.cat : 'all', building: isItem(goals.building) ? goals.building : '' };
-  s.personal = { name: cleanName(obj(raw.personal).name, 40) };
+  const pers = obj(raw.personal);
+  s.personal = { name: cleanName(pers.name, 40), island: ISLANDS.includes(pers.island) ? pers.island : 'meadow' };
   if (Array.isArray(raw.routines)) {
     const ids = new Set();
     s.routines = raw.routines.slice(0, 20).filter(r => r && typeof r === 'object' && str(r.name, 40) && Array.isArray(r.activityIds)).map(r => ({ id: idOf(r.id), name: str(r.name, 40), activityIds: r.activityIds.filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)).slice(0, 6) })).filter(r => !ids.has(r.id) && ids.add(r.id));
@@ -3679,11 +4213,15 @@ function merge3(B, L, R) {
       M.history[M.history.findIndex(entry => entry.id === e.id)] = clone(e);
     }
   }
-  // Humeur d'une séance : celle que L a notée ou changée gagne, même pour une séance que B connaissait déjà.
+  // Humeur et petit mot souvenir d'une séance : ce que L a noté ou changé gagne, même pour une séance que B connaissait déjà.
   const baseMood = new Map(B.history.map(e => [e.id, e.mood]));
+  const baseNote = new Map(B.history.map(e => [e.id, e.note || '']));
   for (const e of L.history) {
-    const twin = e.mood !== baseMood.get(e.id) && M.history.find(entry => entry.id === e.id);
-    if (twin && e.mood) twin.mood = e.mood; else if (twin) delete twin.mood;
+    const prevNote = baseNote.get(e.id) || '';
+    const twin = (e.mood !== baseMood.get(e.id) || (e.note || '') !== prevNote) && M.history.find(entry => entry.id === e.id);
+    if (!twin) continue;
+    if (e.mood !== baseMood.get(e.id)) { if (e.mood) twin.mood = e.mood; else delete twin.mood; }
+    if ((e.note || '') !== prevNote) { if (e.note) twin.note = e.note; else delete twin.note; }
   }
   M.history.sort((a, b) => b.at - a.at);
   M.history = M.history.slice(0, HISTORY_MAX);
@@ -4565,6 +5103,171 @@ function nextSize() { return SIZES[SIZES.indexOf(S.city.size) + 1] || null; }
 
 
 
+/* ---- 21-practices.js ---- */
+/* =========================================================================
+   Pratiques guidées : respirations, méditation, relaxation, yoga doux et yoga nidra.
+   Chaque pratique répartit ses étapes sur la durée choisie, avec un repère sonore doux optionnel pour pratiquer yeux fermés.
+   ========================================================================= */
+const PRACTICE_FAMILIES = ['breath', 'meditation', 'relaxation', 'yoga', 'nidra'];
+// Chaque programme : famille, domaine, durées conseillées (minutes), mode par défaut, respiration éventuelle, et étapes [clé, poids, pose].
+const GUIDED_PRACTICES = {
+  'breath-coherent': { family: 'breath', cat: 'calme', mins: [3, 5, 10, 15], defMin: 5, mode: 'focus', breathPattern: '5-5', breathing: true,
+    steps: [['settle', 1, 'meditate'], ['flow', 8, 'meditate'], ['return', 1, 'meditate']] },
+  'breath-evening': { family: 'breath', cat: 'calme', mins: [3, 5, 10, 15], defMin: 5, mode: 'focus', breathPattern: '4-6', breathing: true,
+    steps: [['settle', 1, 'meditate'], ['soften', 8, 'meditate'], ['return', 1, 'meditate']] },
+  'breath-box': { family: 'breath', cat: 'calme', mins: [3, 5, 10], defMin: 5, mode: 'focus', breathPattern: '4-4-4-4', breathing: true,
+    steps: [['settle', 1, 'meditate'], ['square', 8, 'meditate'], ['return', 1, 'meditate']] },
+  'breath-478': { family: 'breath', cat: 'calme', mins: [3, 5, 10], defMin: 5, mode: 'focus', breathPattern: '4-7-8', breathing: true,
+    steps: [['settle', 1, 'meditate'], ['deep', 8, 'meditate'], ['return', 1, 'meditate']] },
+  'breath-sigh': { family: 'breath', cat: 'calme', mins: [2, 3, 5], defMin: 3, mode: 'focus', breathPattern: '2-1-6', breathing: true,
+    steps: [['settle', 1, 'meditate'], ['sigh', 8, 'meditate'], ['return', 1, 'meditate']] },
+  'med-anchor': { family: 'meditation', cat: 'calme', mins: [5, 10, 15, 20, 30], defMin: 10, mode: 'focus',
+    steps: [['posture', 1, 'meditate'], ['body', 2, 'meditate'], ['breath', 3, 'meditate'], ['clouds', 3, 'meditate'], ['return', 1, 'meditate']] },
+  'med-kindness': { family: 'meditation', cat: 'calme', mins: [5, 10, 15, 20], defMin: 10, mode: 'focus',
+    steps: [['posture', 1, 'meditate'], ['moment', 2, 'meditate'], ['someone', 3, 'meditate'], ['self', 3, 'meditate'], ['return', 1, 'meditate']] },
+  'relax-scan': { family: 'relaxation', cat: 'calme', mins: [5, 10, 15, 20], defMin: 10, mode: 'focus',
+    steps: [['face', 1, 'meditate'], ['shoulders', 1.5, 'meditate'], ['arms', 1.5, 'meditate'], ['chest', 1.5, 'meditate'], ['back', 1.5, 'meditate'], ['legs', 1.5, 'meditate'], ['whole', 1.5, 'sleep']] },
+  'relax-jacobson': { family: 'relaxation', cat: 'calme', mins: [5, 10, 15], defMin: 10, mode: 'focus',
+    steps: [['hands', 2, 'meditate'], ['shoulders', 2, 'meditate'], ['face', 2, 'meditate'], ['legs', 2, 'meditate'], ['whole', 2, 'sleep']] },
+  'yoga-wake': { family: 'yoga', cat: 'corps', mins: [5, 10, 15, 20], defMin: 10, mode: 'free',
+    steps: [['mountain', 1.5, 'stretch'], ['reach', 1.5, 'stretch'], ['catcow', 2, 'stretch'], ['fold', 1.5, 'stretch'], ['twist', 2, 'stretch'], ['child', 1.5, 'meditate']] },
+  'yoga-evening': { family: 'yoga', cat: 'corps', mins: [10, 15, 20, 30], defMin: 15, mode: 'free',
+    steps: [['child', 1.5, 'meditate'], ['catcow', 2, 'stretch'], ['butterfly', 2, 'meditate'], ['supine', 2, 'meditate'], ['wall', 1.5, 'meditate'], ['savasana', 2, 'sleep']] },
+  'nidra-deep': { family: 'nidra', cat: 'calme', mins: [10, 15, 20, 30], defMin: 15, mode: 'free',
+    steps: [['settle', 1.2, 'sleep'], ['sankalpa', 1.2, 'meditate'], ['rotation', 3.4, 'sleep'], ['breath', 1.8, 'meditate'], ['opposites', 1.4, 'sleep'], ['visual', 1.2, 'sleep'], ['return', 1.2, 'meditate']] },
+};
+
+// Étape en cours pour une pratique guidée à l'instant `elapsedMs` sur `totalMs`.
+function practiceStepAt(practiceId, elapsedMs, totalMs) {
+  const def = GUIDED_PRACTICES[practiceId];
+  if (!def || !def.steps.length) return null;
+  const totalW = def.steps.reduce((s, [, w]) => s + w, 0) || 1;
+  const ratio = clamp(totalMs > 0 ? elapsedMs / totalMs : 0, 0, .999999);
+  let acc = 0;
+  for (let i = 0; i < def.steps.length; i++) {
+    const [key, w, pose] = def.steps[i], span = w / totalW;
+    if (ratio < acc + span || i === def.steps.length - 1) {
+      return { index: i, total: def.steps.length, key, pose, progress: clamp((ratio - acc) / span, 0, 1), def };
+    }
+    acc += span;
+  }
+  return null;
+}
+
+// Carte « Pratiques guidées » dans l'onglet Activités (juste avant les routines).
+function renderGuidedPracticesCard() {
+  const parent = $('#view-activites');
+  if (!parent) return;
+  let card = $('#guidedCard');
+  if (!card) {
+    card = h('section', { id: 'guidedCard', class: 'card feature-card', 'aria-labelledby': 'guidedTitle' });
+    const routines = $('#routinesCard');
+    if (routines) routines.before(card); else parent.append(card);
+  }
+  const grid = h('div', { class: 'guided-families' }, ...PRACTICE_FAMILIES.map(fam => h('button', {
+    class: 'guided-tile', type: 'button', 'data-focus-key': 'guided:' + fam,
+    vars: { '--c': catVar(fam === 'yoga' ? 'corps' : 'calme') },
+    onclick: () => openPracticeFamilySheet(fam),
+  }, h('strong', {}, t('practice.fam.' + fam)), h('span', { class: 'note' }, t('practice.famSub.' + fam)))));
+  card.replaceChildren(
+    h('h3', { id: 'guidedTitle' }, t('practice.title')),
+    h('p', { class: 'sub' }, t('practice.sub')),
+    grid);
+}
+
+// Feuille d'une famille de pratiques : choix du programme, de la durée et du repère sonore doux, puis lancement.
+function openPracticeFamilySheet(family) {
+  const list = Object.entries(GUIDED_PRACTICES).filter(([, p]) => p.family === family);
+  if (!list.length) return;
+  let chosenId = list[0][0], chosenMin = list[0][1].defMin, chosenMode = list[0][1].mode;
+  openSheet(t('practice.fam.' + family), body => {
+    const progGroup = h('div', { class: 'breath-patterns', role: 'radiogroup', 'aria-label': t('practice.choose') });
+    const durChips = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': t('act.duration') });
+    const stepsPreview = h('ol', { class: 'practice-preview' });
+    const toneSw = h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(S.settings.breathTone === true), 'aria-label': t('practice.tone'), onclick: () => {
+      S.settings.breathTone = S.settings.breathTone !== true;
+      toneSw.setAttribute('aria-checked', String(S.settings.breathTone));
+      commit({ silent: true });
+      if (S.settings.breathTone && typeof Chime !== 'undefined' && Chime.cue) Chime.cue('step', true);
+    } });
+    const startBtn = h('button', { class: 'btn btn-primary btn-lg btn-block', type: 'button', onclick: () => {
+      const def = GUIDED_PRACTICES[chosenId];
+      if (!def) return;
+      closeSheet();
+      beginSession({
+        name: t('practice.prog.' + chosenId),
+        cat: def.cat, min: chosenMin, mode: chosenMode,
+        source: 'direct', practice: chosenId,
+        ...(def.breathPattern ? { breathPattern: def.breathPattern } : {}),
+        ...(def.breathing ? { breathing: true } : {}),
+      });
+    } }, icon('play'), h('span', {}, ''));
+
+    function syncDurs() {
+      const def = GUIDED_PRACTICES[chosenId];
+      if (!def.mins.includes(chosenMin)) chosenMin = def.defMin;
+      chosenMode = def.mode;
+      durChips.replaceChildren(...def.mins.map(d => h('button', { class: 'chip', type: 'button', role: 'radio',
+        'aria-checked': String(d === chosenMin), tabindex: d === chosenMin ? '0' : '-1',
+        onclick: () => { chosenMin = d; syncDurs(); } }, d + NB + 'min')));
+      stepsPreview.replaceChildren(...def.steps.map(([k]) => h('li', {}, t('practice.step.' + chosenId + '.' + k + '.title'))));
+      startBtn.lastChild.textContent = frTypo(t('act.startButton', { min: chosenMin }));
+    }
+    for (const [id] of list) {
+      progGroup.append(h('button', { class: 'breath-pattern-opt', type: 'button', role: 'radio',
+        'aria-checked': String(id === chosenId), onclick: () => {
+          chosenId = id;
+          $$('button', progGroup).forEach((b, i) => b.setAttribute('aria-checked', String(list[i][0] === id)));
+          syncDurs();
+        } }, h('strong', {}, t('practice.prog.' + id)), h('span', { class: 'note' }, t('practice.progDesc.' + id))));
+    }
+    body.append(
+      h('p', { class: 'note' }, t('practice.famIntro.' + family)),
+      progGroup,
+      h('div', { class: 'field' }, h('span', { class: 'sub' }, t('act.duration')), durChips),
+      h('div', { class: 'setting-row' }, h('span', { class: 'setting-label' }, t('practice.tone')), toneSw),
+      h('p', { class: 'note' }, t('practice.toneNote')),
+      h('details', { class: 'practice-details' }, h('summary', {}, t('practice.stepsHeading')), stepsPreview),
+      startBtn);
+    syncDurs();
+  });
+}
+
+// Bandeau de guidage affiché pendant la séance (uniquement si a.practice est défini).
+let lastPracticeKey = '';
+function resetPracticeGuide() {
+  lastPracticeKey = '';
+  const el = $('#practiceGuide');
+  if (el) { el.hidden = true; el.replaceChildren(); }
+}
+function updatePracticeGuide(a, elapsedMs, totalMs) {
+  const el = $('#practiceGuide');
+  if (!el) return;
+  if (!a || !a.practice || !GUIDED_PRACTICES[a.practice]) { resetPracticeGuide(); return; }
+  const st = practiceStepAt(a.practice, elapsedMs, totalMs);
+  if (!st) { resetPracticeGuide(); return; }
+  const sig = a.practice + ':' + st.index;
+  if (sig !== lastPracticeKey) {
+    const changed = lastPracticeKey !== '';
+    lastPracticeKey = sig;
+    el.hidden = false;
+    const prefix = 'practice.step.' + a.practice + '.' + st.key;
+    el.replaceChildren(
+      h('div', { class: 'pg-head' },
+        h('span', { class: 'pg-step' }, t('practice.stepCount', { n: st.index + 1, total: st.total })),
+        h('strong', { class: 'pg-title' }, t(prefix + '.title'))),
+      h('p', { class: 'pg-text' }, t(prefix + '.text')),
+      h('div', { class: 'meter pg-meter', vars: { '--c': catVar(a.cat) }, 'aria-hidden': 'true' }, h('span', { id: 'pgFill', style: 'width:' + Math.round(st.progress * 100) + '%' })));
+    // Changement d'étape : adapte la posture du compagnon et joue un repère sonore doux si choisi.
+    if (typeof setSessionCompanionPose === 'function') setSessionCompanionPose(st.pose);
+    if (changed && S.settings.breathTone && typeof Chime !== 'undefined' && Chime.cue) Chime.cue('step');
+  } else {
+    const fill = $('#pgFill');
+    if (fill) fill.style.width = Math.round(st.progress * 100) + '%';
+  }
+}
+
+
 /* ---- 22-sets.js ---- */
 /* =========================================================================
    Ensembles de voisinage : trois éléments dans un même carré de 3 × 3 cases.
@@ -5177,6 +5880,14 @@ function setMood(entryId, level) {
   if (level) entry.mood = level; else delete entry.mood;
   return true;
 }
+// Petit souvenir d'une ligne après une séance réussie (80 caractères max, ou vide pour le retirer). N'enregistre pas.
+function setSessionNote(entryId, text) {
+  const entry = S.history.find(e => e.id === entryId && e.ok);
+  if (!entry) return false;
+  const cleaned = cleanName(text, SESSION_NOTE_MAX);
+  if (cleaned) entry.note = cleaned; else delete entry.note;
+  return true;
+}
 // Ce qui te fait du bien, dès 5 humeurs notées : pour chaque domaine qui en a au moins 2 (dans l'ordre des domaines), les
 // séances suivies d'une bonne humeur (4 ou 5) ; en tête, la plus forte part, la première en cas d'égalité.
 function moodInsights() {
@@ -5238,8 +5949,9 @@ function shareNameBytes(state) {
   return out;
 }
 // Code d'une ville. Octets : version, taille, longueur du nom puis le nom, les 6 octets de l'identifiant, le nombre
-// d'éléments, puis 3 octets par élément (rang dans SHARE_ITEMS, x << 4 | y, niveau << 3 | étape), enfin les fleurs du Grand
-// Arbre, un bit par domaine — à zéro sans Grand Arbre en fleurs, pour ne rien dire de plus que ce que la ville montre.
+// d'éléments, puis 3 octets par élément (rang dans SHARE_ITEMS, x << 4 | y, niveau << 3 | étape), les fleurs du Grand
+// Arbre (un bit par domaine), puis un octet optionnel (absent si compagnon masqué/absent et île prairie) :
+// espèce du compagnon (2 bits) | paysage d'île (2 bits) | accessoire du compagnon (4 bits).
 function encodeCity(state = S) {
   const id = state === S ? ensureShareId() : SHARE_ID.test(state.shareId || '') ? state.shareId : '000000000000';
   const tiles = state.city.tiles.filter(tile => SHARE_ITEMS.includes(tile.item)), name = shareNameBytes(state);
@@ -5248,6 +5960,12 @@ function encodeCity(state = S) {
   const bytes = [SHARE_VERSION, state.city.size, name.length, ...name, ...id.match(/../g).map(hex => parseInt(hex, 16)), tiles.length];
   for (const tile of tiles) bytes.push(SHARE_ITEMS.indexOf(tile.item), (tile.x << 4) | tile.y, (buildingLevelInfo(tile.item, state).level << 3) | (tile.stage || 0));
   bytes.push(flowers);
+  const c = state.companion && (!state.settings || state.settings.companionShown !== false) ? state.companion : null;
+  const sp = c ? Math.max(0, COMPANION_SPECIES.indexOf(c.species) + 1) : 0;
+  const wr = sp ? Math.max(0, COMPANION_WEAR.indexOf(c.wear) + 1) : 0;
+  const isl = Math.max(0, ISLANDS.indexOf((state.personal && state.personal.island) || 'meadow'));
+  const extra = (sp << 6) | (isl << 4) | (wr & 15);
+  if (extra) bytes.push(extra);
   return toBase64url(bytes);
 }
 // Ville lue dans un code, ou null s'il n'est pas lisible (jamais d'erreur). Les éléments inconnus, hors du terrain ou en
@@ -5276,7 +5994,15 @@ function decodeCity(code) {
     }
     const bits = next(), flowers = CAT_ORDER.filter((cat, i) => bits & (1 << i));
     for (const tile of tiles) if (tile.item === 'grandarbre') tile.flowers = flowers;
-    return { id, name, size, tiles, flowers };
+    const out = { id, name, size, tiles, flowers };
+    if (at < bytes.length) {
+      const extra = next(), sp = extra >> 6, isl = (extra >> 4) & 3, wr = extra & 15;
+      if (sp >= 1 && sp <= COMPANION_SPECIES.length) {
+        out.companion = { species: COMPANION_SPECIES[sp - 1], wear: wr >= 1 && wr <= COMPANION_WEAR.length ? COMPANION_WEAR[wr - 1] : '' };
+      }
+      if (isl >= 1 && isl < ISLANDS.length) out.island = ISLANDS[isl];
+    }
+    return out;
   } catch (e) { return null; }
 }
 const shareLink = code => location.origin + location.pathname + '#ville=' + code;
@@ -7214,10 +7940,11 @@ const City = (() => {
   let raf = 0;
   let keyboard = false;
   const cursor = { x: 3, y: 3 };
-  // Effets de pose : chantier, déplacement, étape, inauguration (par case), étincelles d'un ensemble découvert.
+  // Effets de pose : chantier, déplacement, étape, inauguration (par case), étincelles d'un ensemble découvert, jouets tactiles.
   const effects = new Map();
   let sparkles = [];
-  const FX_TIME = { build: 1000, stage: 1000, move: 600, inaugurate: 1400, sparkle: 900 };
+  let toys = [];
+  const FX_TIME = { build: 1000, stage: 1000, move: 600, inaugurate: 1400, sparkle: 900, toy: 1350 };
   // Ville vivante : une image environ toutes les 83 ms (12 par seconde), seulement quand on la regarde.
   const AMBIENT_MS = 83;
   let ambientTimer = 0, frames = 0, onScreen = true;
@@ -7365,10 +8092,13 @@ const City = (() => {
   let visit = null;
   const town = () => (visit ? visit.city : S.city);
   // Carte de la ville, pour une largeur donnée et un terrain de N cases de côté : l'île entière, avec la place au-dessus pour les
-  // éléments du fond.
-  function cardGeometry(width) {
-    const w = Math.max(240, width), tw = Math.min(76, (w - 28) / N), top = tw * 1.35 + 8;
-    return { W: w, H: Math.round(top + N * tw / 2 + tw * .45 + 14), TW: tw, ox: w / 2, oy: top };
+  // éléments du fond (et autour pour le lagon / les nuages).
+  function cardGeometry(width, islandStyle) {
+    const style = islandStyle || (visit ? (visit.city.island || 'meadow') : ((S.personal && S.personal.island) || 'meadow'));
+    const extraW = style === 'coast' ? .95 : style === 'clouds' ? .45 : 0;
+    const extraB = style === 'coast' ? .35 : style === 'clouds' ? .32 : 0;
+    const w = Math.max(240, width), tw = Math.min(76, (w - 28) / (N + extraW)), top = tw * 1.35 + 8;
+    return { W: w, H: Math.round(top + N * tw / 2 + tw * (.45 + extraB) + 14), TW: tw, ox: w / 2, oy: top };
   }
   function layout() {
     N = town().size;
@@ -7462,7 +8192,7 @@ const City = (() => {
     if (!fromHistory && history.state && history.state.cityBig) { history.back(); return; }
     // La fiche du visiteur ouverte par-dessus se ferme avec la vue : le geste retour ferme tout.
     if (!$('#sheet').hidden) closeSheet();
-    big.open = false; big.anim = null; big.pointers.clear();
+    big.open = false; big.anim = null; big.pointers.clear(); toys = [];
     if (visit) {
       visit = null;
       $('#cityVisitHead').hidden = $('#cityVisitBar').hidden = true;
@@ -7568,8 +8298,11 @@ const City = (() => {
     big.lastTap = { at, time };
     if (prev && time - prev.time < 320 && Math.hypot(at[0] - prev.at[0], at[1] - prev.at[1]) < 30) {
       big.lastTap = null;
+      if (toys.length && time - toys[toys.length - 1].start < 360) toys.pop();
       zoomAt(big.zoom >= 3 ? 1 : big.zoom * 1.5, ...at, true);
+      return;
     }
+    playCityToy(at[0], at[1]);
   };
   bigCanvas.addEventListener('pointerup', lift);
   bigCanvas.addEventListener('pointercancel', lift);
@@ -7580,17 +8313,132 @@ const City = (() => {
     return { x, y };
   }
   function tileOf(x, y) { return S.city.tiles.find(t => t.x === x && t.y === y) || null; }
-  function pickBuilding(px, py) {
+  function pickBuildingIn(tiles, px, py) {
     const t = tileAt(px, py);
-    if (t) { const hit = tileOf(t.x, t.y); if (hit) return hit; }
+    if (t) { const hit = tiles.find(tl => tl.x === t.x && tl.y === t.y); if (hit) return hit; }
     const hw = TW / 2, hh = TW / 4;
-    const sorted = [...S.city.tiles].sort((p, q) => (q.x + q.y) - (p.x + p.y) || q.x - p.x);
+    const sorted = [...tiles].sort((p, q) => (q.x + q.y) - (p.x + p.y) || q.x - p.x);
     for (const tl of sorted) {
       const it = ITEMS[tl.item];
+      if (!it) continue;
       const cx = ox + (tl.x - tl.y) * hw, cy = oy + (tl.x + tl.y + 1) * hh;
       if (px > cx - hw * .7 && px < cx + hw * .7 && py < cy + hh && py > cy - it.hf * TW) return tl;
     }
     return null;
+  }
+  function pickBuilding(px, py) { return pickBuildingIn(S.city.tiles, px, py); }
+  const TOY_LEAF = new Set(['arbre', 'cerisier', 'grandarbre', 'fleurs', 'haie', 'jardin', 'serre', 'potager', 'labyrinthe']);
+  const TOY_WATER = new Set(['etang', 'fontaine', 'piscine', 'source', 'lavoir']);
+  const TOY_CLOCK = new Set(['horloge', 'kiosque', 'theatre', 'chapiteau']);
+  const TOY_STAR = new Set(['lampadaire', 'lanterne', 'phare', 'observatoire', 'planetarium']);
+  function spawnToy(kind, anchor, meta = {}) {
+    if (typeof Chime !== 'undefined' && typeof Chime.toy === 'function') Chime.toy(kind);
+    if (reducedMotion()) return;
+    if (toys.length >= 14) toys.shift();
+    toys.push({ kind, ...anchor, meta, start: performance.now(), seed: Math.random() * 100 });
+    requestFrame();
+  }
+  function playCityToy(px, py) {
+    const hit = pickBuildingIn(town().tiles, px, py);
+    if (hit) {
+      const it = ITEMS[hit.item] || { hf: .4 }, tx = hit.x + .5, ty = hit.y + .5, tz = it.hf * .45;
+      if (TOY_LEAF.has(hit.item)) spawnToy('leaf', { tx, ty, tz }, { blossom: hit.item === 'cerisier' || hit.item === 'fleurs' });
+      else if (TOY_WATER.has(hit.item)) spawnToy('water', { tx, ty, tz: 0 });
+      else if (TOY_CLOCK.has(hit.item)) spawnToy('clock', { tx, ty, tz: tz + .15 });
+      else if (TOY_STAR.has(hit.item)) spawnToy('star', { tx, ty, tz: tz + .2 });
+      else spawnToy('tap', { tx, ty, tz });
+      return;
+    }
+    const ground = tileAt(px, py);
+    if (ground) spawnToy('leaf', { tx: ground.x + .5, ty: ground.y + .5, tz: .08 }, { subtle: true });
+    else spawnToy('star', { x: px, y: py }, { sky: true });
+  }
+  function drawToys(g, now, season) {
+    const c = g.ctx;
+    for (const o of toys) {
+      const [ox0, oy0] = o.tx != null ? g.P(o.tx, o.ty, g.tw * (o.tz || 0)) : [o.x, o.y];
+      const q = clamp((now - o.start) / FX_TIME.toy, 0, 1);
+      const fade = q < .15 ? q / .15 : q > .65 ? (1 - q) / .35 : 1;
+      if (o.kind === 'leaf') {
+        const count = o.meta.subtle ? 5 : 9;
+        const palette = o.meta.blossom ? ['#f5b4c4', '#ffd3df', '#ee9ab1']
+          : season === 'autumn' ? ['#e69d45', '#d97236', '#f0be5b']
+          : ['#8cc97b', '#a8db8f', '#6eb464'];
+        for (let i = 0; i < count; i++) {
+          const s = o.seed + i * 17;
+          const dx = Math.sin(q * 4.5 + s) * 14 + (rnd(i, 4) - .5) * 34 * q;
+          const dy = q * (26 + rnd(i, 8) * 24) - Math.sin(q * Math.PI) * 10;
+          c.save();
+          c.globalAlpha = .88 * fade;
+          c.translate(ox0 + dx, oy0 + dy);
+          c.rotate(q * 3.4 + s);
+          c.fillStyle = palette[i % palette.length];
+          c.beginPath();
+          c.ellipse(0, 0, 3.6, 2.1, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+      } else if (o.kind === 'water') {
+        for (let i = 0; i < 3; i++) {
+          const r = clamp(q * 1.3 - i * .22, 0, 1);
+          if (!r) continue;
+          c.save();
+          c.globalAlpha = .65 * (1 - r);
+          c.strokeStyle = g.night ? '#9ad8e8' : '#e6f8ff';
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.ellipse(ox0, oy0, 4 + r * TW * .44, 2 + r * TW * .22, 0, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = i / 5 * Math.PI * 2 + .5;
+          const dx = Math.cos(a) * q * 16, dy = -Math.sin(q * Math.PI) * (12 + (i % 2) * 6);
+          c.save();
+          c.globalAlpha = .75 * fade;
+          g.circle(ox0 + dx, oy0 + dy, 2, g.night ? '#bfe9f5' : '#ffffff');
+          c.restore();
+        }
+      } else if (o.kind === 'clock') {
+        const notes = ['#f6cb5b', '#f4a261', '#9ed9c5', '#ffd88a'];
+        for (let i = 0; i < 4; i++) {
+          const p = clamp(q * 1.25 - i * .12, 0, 1);
+          if (!p) continue;
+          const nx = ox0 + Math.sin(p * 4 + i * 1.9) * 10 + (i - 1.5) * 8;
+          const ny = oy0 - p * 36;
+          c.save();
+          c.globalAlpha = .9 * (1 - Math.max(0, p - .65) / .35);
+          c.fillStyle = notes[i % notes.length];
+          c.strokeStyle = notes[i % notes.length];
+          c.lineWidth = 1.4;
+          c.beginPath(); c.ellipse(nx, ny, 3.2, 2.3, -.3, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.moveTo(nx + 2.8, ny); c.lineTo(nx + 2.8, ny - 9); c.lineTo(nx + 7.5, ny - 7.5); c.stroke();
+          c.restore();
+        }
+      } else if (o.kind === 'star' && o.meta.sky) {
+        const dist = 76 * q, x1 = ox0 + dist, y1 = oy0 + dist * .38;
+        const x0 = ox0 + Math.max(0, dist - 28), y0 = oy0 + Math.max(0, dist - 28) * .38;
+        c.save();
+        c.globalAlpha = .92 * fade;
+        const grad = c.createLinearGradient(x0, y0, x1, y1);
+        grad.addColorStop(0, 'rgba(255,244,196,0)');
+        grad.addColorStop(1, g.night ? 'rgba(255,244,196,.95)' : 'rgba(255,220,120,.9)');
+        c.strokeStyle = grad; c.lineWidth = 2.4; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+        star(g, x1, y1, 5.5 * fade);
+        c.restore();
+      } else {
+        const count = o.kind === 'star' ? 6 : 5;
+        for (let i = 0; i < count; i++) {
+          const a = i / count * Math.PI * 2 + o.seed;
+          const rad = (o.kind === 'star' ? 26 : 18) * Math.sin(q * Math.PI * .75);
+          c.save();
+          c.globalAlpha = .9 * fade;
+          star(g, ox0 + Math.cos(a) * rad, oy0 + Math.sin(a) * rad * .75 - q * 12, (o.kind === 'star' ? 5.2 : 3.8) * fade);
+          c.restore();
+        }
+      }
+    }
   }
   function hexA(hex, a) { const { r, g, b } = hexToRgb(hex); return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')'; }
   // L'élément sort du sol (chantier, étape) puis rebondit ; un déplacement ou une inauguration rebondit tout de suite.
@@ -7674,7 +8522,8 @@ const City = (() => {
 
     // L'arc-en-ciel se dessine d'abord : il reste derrière l'île et ses éléments.
     if (amb && amb.rainbow) layer(() => drawRainbow(g, { w: W, h: H, ground: oy }));
-    drawIsland(g, city, amb ? amb.season : 'spring');
+    const islandStyle = visit ? (visit.city.island || 'meadow') : ((S.personal && S.personal.island) || 'meadow');
+    drawIsland(g, city, amb ? amb.season : 'spring', islandStyle);
     if (!clean && Mode.state) {
       for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) {
         const occ = tileOf(x, y);
@@ -7714,14 +8563,45 @@ const City = (() => {
       if (sp && !sp.sky) list.push({ t: { id: '__visitor', x: sp.x + (sp.on ? .05 : .3), y: sp.y + (sp.on ? .05 : .3) }, visitor: true });
       const pet = companionSpot(cells, g.night, tt);
       if (pet) list.push({ t: { id: '__companion', x: Math.floor(pet.x) + .25, y: Math.floor(pet.y) + .25 }, companion: pet });
+    } else if (visit && !visit.own && visit.city.companion) {
+      // En visite chez un ami qui a un compagnon : son compagnon accueille la visite (et le tien vient le saluer à côté).
+      const free = freeCells(city), centre = (N - 1) / 2;
+      const spot = free.length
+        ? [...free].sort((a, b) => (Math.abs(a.x - centre) + Math.abs(a.y - centre)) - (Math.abs(b.x - centre) + Math.abs(b.y - centre)))[0]
+        : { x: Math.floor(centre), y: Math.floor(centre) };
+      list.push({ t: { id: '__friendCompanion', x: spot.x + .25, y: spot.y + .25 }, friendCompanion: { x: spot.x + .5, y: spot.y + .5, pet: visit.city.companion } });
     }
     list.sort((p, q) => (p.t.x + p.t.y) - (q.t.x + q.t.y) || p.t.x - q.t.x);
     const now = performance.now();
     let animating = false;
     visitorBox = null; companionBox = null; lastCompanion = null;
-    for (const { t, ghost, person, visitor, companion } of list) {
+    for (const { t, ghost, person, visitor, companion, friendCompanion } of list) {
       if (visitor) { layer(() => drawVisitor(g, amb, g.anim ? pal.time : 0)); continue; }
       if (companion) { layer(() => drawCompanionAt(g, companion, g.anim ? pal.time : 0)); continue; }
+      if (friendCompanion) {
+        layer(() => {
+          const tt = g.anim ? pal.time : 0;
+          const [sx, sy] = g.P(friendCompanion.x, friendCompanion.y);
+          const ownPet = S.companion && S.settings.companionShown !== false ? S.companion : null;
+          if (ownPet) {
+            drawCompanion(g, sx - g.tw * .22, sy + g.tw * .05, { species: ownPet.species, wear: ownPet.wear, pose: 'cheer', scale: 1.28 }, tt + .6);
+            drawCompanion(g, sx + g.tw * .22, sy - g.tw * .02, { species: friendCompanion.pet.species, wear: friendCompanion.pet.wear, pose: 'cheer', scale: 1.32 }, tt);
+            // Petit cœur flottant entre les deux compagnons.
+            const hx = sx, hy = sy - g.tw * .54 - Math.sin(tt * 2.6) * g.tw * .05, hr = g.tw * .07;
+            ctx.save();
+            ctx.fillStyle = '#eb7c99';
+            ctx.beginPath();
+            ctx.moveTo(hx, hy + hr * .7);
+            ctx.bezierCurveTo(hx - hr * 1.3, hy - hr * .2, hx - hr * .8, hy - hr * 1.2, hx, hy - hr * .4);
+            ctx.bezierCurveTo(hx + hr * .8, hy - hr * 1.2, hx + hr * 1.3, hy - hr * .2, hx, hy + hr * .7);
+            ctx.fill();
+            ctx.restore();
+          } else {
+            drawCompanion(g, sx, sy, { species: friendCompanion.pet.species, wear: friendCompanion.pet.wear, pose: 'cheer', scale: 1.35 }, tt);
+          }
+        });
+        continue;
+      }
       if (person) {
         layer(() => {
           if (person.doer) { drawDoer(g, person.cell.x, person.cell.y, person.doer, g.anim ? pal.time : 0); return; }
@@ -7787,6 +8667,12 @@ const City = (() => {
         }
       }
     }
+    // Petits jouets tactiles dans la vue en grand.
+    toys = clean ? [] : toys.filter(o => now - o.start < FX_TIME.toy);
+    if (!clean && toys.length) {
+      animating = true;
+      layer(() => drawToys(g, now, amb ? amb.season : 'spring'));
+    }
     // Bulle du souhait du jour, par-dessus tout (jamais en visite ni dans une image).
     wishBox = null;
     if (!clean && !visit) layer(() => drawWishBubble(g, pal));
@@ -7797,14 +8683,80 @@ const City = (() => {
     schedule(animating || zooming);
   }
 
-  // L'île d'une ville : son socle, son sol en damier, puis le pavage commun des ensembles formés (la vue et les vignettes).
-  function drawIsland(g, city, season) {
-    const n = city.size, night = g.night, slab = g.tw * .32;
+  // L'île d'une ville : paysage (prairie, bord de mer, montagne ou nuages), socle, sol en damier et pavage des ensembles.
+  function drawIsland(g, city, season, islandStyle) {
+    const n = city.size, night = g.night, c = g.ctx;
+    const style = typeof ISLANDS !== 'undefined' && ISLANDS.includes(islandStyle) ? islandStyle
+      : typeof ISLANDS !== 'undefined' && ISLANDS.includes(city.island) ? city.island : 'meadow';
+    const slab = g.tw * (style === 'alpine' ? .38 : .32);
     const L = g.P(0, n), B = g.P(n, n), R = g.P(n, 0);
-    g.poly([L, B, [B[0], B[1] + slab], [L[0], L[1] + slab]], night ? '#4a3c2c' : '#b89a72');
-    g.poly([B, R, [R[0], R[1] + slab], [B[0], B[1] + slab]], night ? '#3b2f22' : '#9f835d');
-    g.poly([[L[0], L[1] + slab * .28], [B[0], B[1] + slab * .28], B, L], night ? '#2f4a36' : '#86b26c');
-    g.poly([[B[0], B[1] + slab * .28], [R[0], R[1] + slab * .28], R, B], night ? '#283f2e' : '#78a35f');
+    // Décor d'entourage avant le socle : lagon pour la côte, nuages flottants dans le ciel.
+    if (style === 'coast') {
+      const pad = .44, inPad = .22, drop = slab * .52;
+      const waterPoly = p => [g.P(-p, -p), g.P(n + p, -p), g.P(n + p, n + p), g.P(-p, n + p)].map(([x, y]) => [x, y + drop]);
+      const sea1 = night ? 'rgba(30,78,104,.55)' : 'rgba(94,186,208,.48)';
+      const sea2 = night ? 'rgba(42,102,130,.68)' : 'rgba(128,210,224,.64)';
+      g.poly(waterPoly(pad), sea1);
+      g.poly(waterPoly(inPad), sea2);
+      // Petits reflets d'écume qui ondulent doucement.
+      const tt = g.anim ? (g.time || 0) : 0;
+      c.save();
+      c.strokeStyle = night ? 'rgba(170,226,240,.28)' : 'rgba(255,255,255,.55)';
+      c.lineWidth = Math.max(1, g.tw * .026);
+      c.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const u = (i + .6) / 6, p = i % 2 === 0
+          ? g.P(u * n, n + .28 + Math.sin(tt * 1.4 + i) * .04)
+          : g.P(n + .28 + Math.cos(tt * 1.3 + i) * .04, u * n);
+        const len = g.tw * (.16 + (i % 3) * .05);
+        c.beginPath(); c.moveTo(p[0] - len * .5, p[1] + drop); c.lineTo(p[0] + len * .5, p[1] + drop); c.stroke();
+      }
+      c.restore();
+    } else if (style === 'clouds') {
+      const tt = g.anim ? (g.time || 0) : 0;
+      const puffCol = night ? 'rgba(148,162,196,.38)' : 'rgba(255,255,255,.84)';
+      const shadeCol = night ? 'rgba(104,118,154,.32)' : 'rgba(224,234,244,.75)';
+      for (let i = 0; i < 7; i++) {
+        const u = (i + .4) / 7, side = i % 2 === 0;
+        const p = side ? g.P(u * n, n + .02) : g.P(n + .02, u * n);
+        const drift = Math.sin(tt * .45 + i * 1.4) * g.tw * .06;
+        const rad = g.tw * (.2 + (i % 3) * .055);
+        g.circle(p[0] + drift, p[1] + slab * .86, rad, shadeCol);
+        g.circle(p[0] + drift - rad * .42, p[1] + slab * .74, rad * .76, puffCol);
+        g.circle(p[0] + drift + rad * .36, p[1] + slab * .78, rad * .7, puffCol);
+      }
+    }
+    const palette = style === 'coast'
+      ? (night ? ['#46433a', '#37352e', '#6a5d45', '#584d38'] : ['#c9bc9c', '#b0a17f', '#e7d5a8', '#d6c290'])
+      : style === 'alpine'
+      ? (night ? ['#323842', '#262b33', '#5f707e', '#4d5d6b'] : ['#7c858e', '#656e78', '#e6eff3', '#d4e1e8'])
+      : style === 'clouds'
+      ? (night ? ['#4b4a5c', '#3c3b4c', '#3d574a', '#31483d'] : ['#d9d2c5', '#c5bdae', '#9bc49a', '#88b186'])
+      : (night ? ['#4a3c2c', '#3b2f22', '#2f4a36', '#283f2e'] : ['#b89a72', '#9f835d', '#86b26c', '#78a35f']);
+    g.poly([L, B, [B[0], B[1] + slab], [L[0], L[1] + slab]], palette[0]);
+    g.poly([B, R, [R[0], R[1] + slab], [B[0], B[1] + slab]], palette[1]);
+    g.poly([[L[0], L[1] + slab * .28], [B[0], B[1] + slab * .28], B, L], palette[2]);
+    g.poly([[B[0], B[1] + slab * .28], [R[0], R[1] + slab * .28], R, B], palette[3]);
+    // Facettes rocheuses sur la falaise alpine, ou petit ponton de bois en bord de mer.
+    if (style === 'alpine') {
+      c.save();
+      c.strokeStyle = night ? 'rgba(200,220,235,.16)' : 'rgba(255,255,255,.28)';
+      c.lineWidth = Math.max(1, g.tw * .02);
+      for (let i = 1; i < n; i += 2) {
+        const p1 = g.P(i, n), p2 = g.P(n, i);
+        c.beginPath(); c.moveTo(p1[0], p1[1] + slab * .28); c.lineTo(p1[0] - g.tw * .04, p1[1] + slab * .92); c.stroke();
+        c.beginPath(); c.moveTo(p2[0], p2[1] + slab * .28); c.lineTo(p2[0] + g.tw * .04, p2[1] + slab * .92); c.stroke();
+      }
+      c.restore();
+    } else if (style === 'coast' && n >= 4) {
+      const mid = Math.floor(n / 2), d0 = g.P(mid - .15, n), d1 = g.P(mid + .25, n), d2 = g.P(mid + .25, n + .52), d3 = g.P(mid - .15, n + .52);
+      const dy = slab * .32;
+      g.poly([[d0[0], d0[1] + dy], [d1[0], d1[1] + dy], [d2[0], d2[1] + dy], [d3[0], d3[1] + dy]], night ? '#5c4632' : '#b7895c');
+      c.save();
+      c.fillStyle = night ? '#3c2d1f' : '#855f3b';
+      for (const pt of [d2, d3]) c.fillRect(pt[0] - g.tw * .025, pt[1] + dy, g.tw * .05, slab * .34);
+      c.restore();
+    }
     const ground = groundColors(season, g.dark);
     for (let x = 0; x < n; x++) {
       for (let y = 0; y < n; y++) g.tile(x, y, 0, ground[(x + y) % 2], night ? 'rgba(0,0,0,.12)' : 'rgba(40,70,30,.06)', 1);
@@ -7820,11 +8772,45 @@ const City = (() => {
     const c = cv.getContext('2d');
     c.setTransform(d, 0, 0, d, 0, 0);
     c.clearRect(0, 0, size, size);
-    const n = city.size, tw = (size - 4) / n, above = tw * 1.2;
-    const g = makePainter(c, tw, size / 2, above + (size - above - n * tw / 2 - tw * .32) / 2, readPalette());
-    drawIsland(g, city, 'spring');
+    const n = city.size, style = city.island || 'meadow';
+    const extraW = style === 'coast' ? .95 : style === 'clouds' ? .45 : 0;
+    const tw = (size - 4) / (n + extraW), above = tw * 1.2;
+    const g = makePainter(c, tw, size / 2, above + (size - above - n * tw / 2 - tw * (extraW ? .62 : .32)) / 2, readPalette());
+    drawIsland(g, city, 'spring', style);
     for (const tile of [...city.tiles].sort((p, q) => (p.x + p.y) - (q.x + q.y) || p.x - q.x)) {
       try { if (isItem(tile.item)) DRAW[tile.item](g, tile.x, tile.y, tile); } catch (e) { /* un élément illisible est sauté */ }
+    }
+  }
+  // Image d'étape pour « Revoir ma ville pousser » : sous le ciel de la ville, avec halo doré sur le dernier élément posé.
+  function renderTimelapse(cv, tilesSlice, size, island, highlightId) {
+    const w = clamp(Math.round(cv.clientWidth || 320), 240, 520), style = island || 'meadow';
+    const extraW = style === 'coast' ? .95 : style === 'clouds' ? .45 : 0;
+    const extraB = style === 'coast' ? .35 : style === 'clouds' ? .32 : 0;
+    const tw = Math.min(64, (w - 32) / (size + extraW)), top = tw * 1.35 + 12;
+    const h = Math.round(top + size * tw / 2 + tw * (.55 + extraB) + 18);
+    const d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+    cv.style.height = h + 'px';
+    const c = cv.getContext('2d');
+    c.setTransform(d, 0, 0, d, 0, 0);
+    paintImageSky(c, w, h, { x: 0, y: 0, w, h });
+    const pal = readPalette(), amb = ambientSafe();
+    if (amb) { pal.season = amb.season; if (S.settings.sky !== 'theme') pal.dark = darkness(amb.moment); }
+    const g = makePainter(c, tw, w / 2, top, pal);
+    const sliceCity = { size, tiles: tilesSlice, island: island || 'meadow' };
+    drawIsland(g, sliceCity, pal.season || 'spring', sliceCity.island);
+    const sorted = [...tilesSlice].sort((p, q) => (p.x + p.y) - (q.x + q.y) || p.x - q.x);
+    for (const tile of sorted) {
+      if (!isItem(tile.item)) continue;
+      if (highlightId && tile.id === highlightId) g.tile(tile.x, tile.y, 0, hexA(pal.accent, .28), pal.accent, 2);
+      try { DRAW[tile.item](g, tile.x, tile.y, tile); } catch (e) { /* ignoré */ }
+      if (highlightId && tile.id === highlightId) {
+        const it = ITEMS[tile.item] || { hf: .4 };
+        for (let i = 0; i < 3; i++) {
+          const [sx, sy] = g.P(tile.x + .28 + i * .22, tile.y + .25 + (i % 2) * .35, g.tw * (it.hf + .18 + (i % 2) * .12));
+          star(g, sx, sy, g.tw * .085);
+        }
+      }
     }
   }
   // Practice adds planters, then a golden pennant to buildings in that domain. En visite, le niveau vient du lien.
@@ -7981,7 +8967,7 @@ const City = (() => {
     }
   });
 
-  return { layout, draw, relayout, thumb, townThumb, effect, sparkle, effectCount, tileOf, snapshot, wake, frames: () => frames, walkers: () => lastPeople, visitorBox: () => visitorBox, wishBox: () => wishBox, companionBox: () => companionBox, companionSpot: () => lastCompanion, visitorThumb,
+  return { layout, draw, relayout, thumb, townThumb, renderTimelapse, effect, sparkle, effectCount, tileOf, snapshot, wake, frames: () => frames, walkers: () => lastPeople, visitorBox: () => visitorBox, wishBox: () => wishBox, companionBox: () => companionBox, companionSpot: () => lastCompanion, visitorThumb,
     focus: () => { keyboard = true; small.focus(); draw(); }, openBig, closeBig, openVisit,
     // Pour les tests : état de la vue en grand (et la case sous le centre de l'écran), centre d'une case sur le canevas dessiné,
     // nombre de dessins faits depuis le chargement (le compte de frames).
@@ -8187,8 +9173,25 @@ function drawCompanion(g, sx, sy, look = {}, t = 0) {
   }
 
   const stand = COMPANION_STANDING.includes(pose);
-  const lift = pose === 'cheer' ? .12 + .08 * Math.abs(Math.sin(t * 4)) : pose === 'walk' ? .025 * Math.abs(Math.sin(t * 6)) : 0;
-  const by = (stand ? .36 : .31) + lift, brx = stand ? .23 : .27, bry = stand ? .27 : .3, hy = .76 + lift;
+  const br = pose === 'meditate' && look.breath ? look.breath : null;
+  const bl = br ? clamp(br.level || 0, 0, 1) : 0;
+  // Halo respiratoire doux derrière le compagnon quand il guide la respiration.
+  if (br) {
+    const auraR = (.32 + .18 * bl) * u, auraY = Y(.52 + .04 * bl);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(X(0), auraY, auraR, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(102,174,142,' + (.11 + .13 * bl).toFixed(3) + ')'; ctx.fill();
+    ctx.beginPath(); ctx.arc(X(0), auraY, auraR * .72, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(102,174,142,' + (.09 + .11 * bl).toFixed(3) + ')'; ctx.fill();
+    if (br.phase === 'hold') {
+      const tw = .032 + .012 * Math.sin((br.p || 0) * Math.PI * 2);
+      sparkle(-.42, .88, tw); sparkle(.42, .88, tw);
+      sparkle(-.48, .44, tw * .8); sparkle(.48, .44, tw * .8);
+    }
+    ctx.restore();
+  }
+  const lift = pose === 'cheer' ? .12 + .08 * Math.abs(Math.sin(t * 4)) : pose === 'walk' ? .025 * Math.abs(Math.sin(t * 6)) : br ? .045 * bl : 0;
+  const by = (stand ? .36 : .31) + lift, brx = (stand ? .23 : .27) + .05 * bl, bry = (stand ? .27 : .3) + .045 * bl, hy = .76 + lift + .02 * bl;
   // Derrière le corps : la cape, le sac, la queue.
   if (wear === 'cape') {
     poly([[-.18, .58 + lift], [.18, .58 + lift], [.36, .02 + lift], [-.36, .02 + lift]], c('#2b3a6b'));
@@ -8221,8 +9224,15 @@ function drawCompanion(g, sx, sy, look = {}, t = 0) {
       if (f) oval(k * .34, by + .12, .13, .06, arm, k * -.2);
       else oval(k * .27, hy + .2, .055, .14, arm, k * -.15);
     }
-  } else if (pose === 'meditate') for (const k of [-1, 1]) oval(k * .06, by - .08, .07, .055, arm);
-  else if (pose === 'water') {
+  } else if (pose === 'meditate') {
+    if (br) {
+      // Les pattes s'ouvrent et s'élèvent doucement à l'inspiration, flottent en rétention, puis redescendent à l'expiration.
+      for (const k of [-1, 1]) {
+        const px = k * (.08 + .23 * bl), py = by - .08 + .28 * bl, rot = k * (-.15 - .65 * bl);
+        oval(px, py, .07 + .012 * bl, .06 + .025 * bl, arm, rot);
+      }
+    } else for (const k of [-1, 1]) oval(k * .06, by - .08, .07, .055, arm);
+  } else if (pose === 'water') {
     rest(-1);
     poly([[.48, .12], [.64, .12], [.6, 0], [.52, 0]], c('#c8693e'));
     oval(.53, .17, .04, .07, c('#4f9a54'), .5); oval(.6, .19, .04, .07, c('#4f9a54'), -.5);
@@ -8247,6 +9257,24 @@ function drawCompanion(g, sx, sy, look = {}, t = 0) {
   // La tête, puis ce qui se porte au cou.
   head(0, hy, 1, pose === 'meditate' ? 'closed' : pose === 'cheer' ? 'happy' : 'open');
   neckWear(.5 + lift, true);
+  // Fines particules d'air (inspiration) et léger souffle doux (expiration) quand le compagnon guide la respiration.
+  if (br) {
+    const p = clamp(br.p || 0, 0, 1);
+    if (br.phase === 'in') {
+      const a = Math.sin(Math.PI * p) * .45;
+      for (const [k, oy] of [[-1, -.04], [1, -.04], [0, .06]]) {
+        const dist = .14 + .32 * (1 - p);
+        dot(k * dist, hy - .08 + oy * (1 - p), .022 * (1 - p * .4), 'rgba(102,174,142,' + a.toFixed(3) + ')');
+      }
+    } else if (br.phase === 'out') {
+      const a = Math.sin(Math.PI * p) * .48, wisp = g.night ? 'rgba(218,244,234,' : 'rgba(92,152,136,';
+      for (let i = 0; i < 3; i++) {
+        const q = clamp(p * 1.15 - i * .12, 0, 1);
+        if (!q) continue;
+        dot((i - 1) * (.06 + .16 * q), hy - .11 - .04 * q, .026 + .024 * q, wisp + (a * (1 - q * .5)).toFixed(3) + ')');
+      }
+    }
+  }
 }
 
 // Le compagnon dans un canevas à part (choix, fiche, bouton, séance, écran de fin), centré, sans sol, ses accessoires et ce qu'il
@@ -8751,6 +9779,7 @@ function renderActivities() {
   }
   if (!S.activities.length) grid.append(h('p', { class: 'empty-state', style: 'grid-column:1/-1' }, t('act.empty', { button: t('act.edit') })));
   if (typeof renderRoutines === 'function') renderRoutines();
+  if (typeof renderGuidedPracticesCard === 'function') renderGuidedPracticesCard();
 }
 
 function openStartSheet(act, options = {}) {
@@ -9049,6 +10078,7 @@ function renderJournal() {
     kpi(t('journal.kpiSessions'), String(S.stats.ok), t('journal.kpiInterrupted', { n: S.stats.ko })));
   renderGoals();
   renderCarnetCard();
+  if (typeof renderGazetteCard === 'function') renderGazetteCard();
   if (typeof renderChallengesCard === 'function') renderChallengesCard();
   if (typeof renderRitualCards === 'function') renderRitualCards();
   renderWeekChart();
@@ -9156,7 +10186,8 @@ function renderHistory() {
     ul.append(h('li', {},
       h('div', { class: 'h-main' },
         h('span', { class: 'h-title' }, catDot(e.cat), displayName(e.name)),
-        h('span', { class: 'h-sub' }, whenLabel(e.at) + ' · ' + duration + src + (e.ok ? '' : ' · ' + reasonText(e)))),
+        h('span', { class: 'h-sub' }, whenLabel(e.at) + ' · ' + duration + src + (e.ok ? '' : ' · ' + reasonText(e))),
+        e.note ? h('span', { class: 'h-note' }, e.note) : null),
       moodBadge ? h('span', { class: 'h-right' }, moodBadge, val) : val));
   }
   const rest = S.history.length - historyLimit;
@@ -9592,7 +10623,7 @@ function refreshLang() {
   fillSelects();
   enhanceActivityForms(true);
   // Construits une seule fois : ils reviennent au prochain rendu, dans la nouvelle langue.
-  for (const id of ['#drawFilters', '#goalsCard', '#routinesCard', '#carnetCard']) { const el = $(id); if (el) el.remove(); }
+  for (const id of ['#drawFilters', '#goalsCard', '#guidedCard', '#routinesCard', '#carnetCard', '#gazetteCard']) { const el = $(id); if (el) el.remove(); }
   storageStatusSignature = '';
 }
 // Applique une langue à toute l'interface : le choix est rangé dans la ville, les textes fixes, les listes et la vue sont refaits.
@@ -9661,8 +10692,8 @@ function settingsSessions() {
     commit({ silent: true });
     if (S.settings.vibrate) { try { navigator.vibrate(160); } catch (e) { /* pas de vibreur */ } }
   } }) : null;
-  // Ambiance pendant les séances : une puce par ambiance, puis son volume ; chaque choix se fait entendre 3 s, pendant le geste.
-  const hear = () => { if (typeof Ambience === 'undefined') return; if (S.settings.ambience === 'none') Ambience.stop(); else Ambience.preview(S.settings.ambience); };
+  // Ambiance pendant les séances : une puce par ambiance, volume, puis seconde ambiance optionnelle à superposer.
+  const hear = () => { if (typeof Ambience === 'undefined') return; if (S.settings.ambience === 'none' && (!S.settings.ambience2 || S.settings.ambience2 === 'none')) Ambience.stop(); else Ambience.preview(S.settings.ambience, S.settings.ambience2 || 'none'); };
   const ambienceChips = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': t('settings.ambience') });
   for (const kind of AMBIENCES) ambienceChips.append(h('button', { class: 'chip', type: 'button', role: 'radio', 'aria-checked': String(S.settings.ambience === kind), onclick: () => {
     S.settings.ambience = kind;
@@ -9677,11 +10708,26 @@ function settingsSessions() {
     $$('button', ambienceVolume).forEach((b, i) => b.setAttribute('aria-checked', String(volumes[i] === v)));
     hear();
   } }, t({ soft: 'settings.volumeSoft', normal: 'settings.volumeNormal', loud: 'settings.volumeLoud' }[v])));
-  // Respiration guidée des séances Calme (étape 6), éteinte par défaut.
+  const mixSel = h('select', { class: 'select', id: 'settingsAmbienceMix' }, AMBIENCE_MIX.map(k => h('option', { value: k, selected: k === (S.settings.ambience2 || 'none') ? true : null }, t('ambience.' + k))));
+  const mixVol = h('select', { class: 'select', id: 'settingsAmbienceMixVol' }, volumes.map(v => h('option', { value: v, selected: v === (S.settings.ambience2Volume || 'soft') ? true : null },
+    t({ soft: 'settings.volumeSoft', normal: 'settings.volumeNormal', loud: 'settings.volumeLoud' }[v]))));
+  const syncMix = () => { mixVol.disabled = mixSel.value === 'none'; };
+  mixSel.addEventListener('change', () => { S.settings.ambience2 = mixSel.value; syncMix(); commit({ silent: true }); hear(); });
+  mixVol.addEventListener('change', () => { S.settings.ambience2Volume = mixVol.value; commit({ silent: true }); hear(); });
+  syncMix();
+  // Respiration guidée des séances Calme, éteinte par défaut, avec choix de cadence.
   const breathSw = h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(S.settings.breathing === true), 'aria-label': t('settings.breathing'), onclick: () => {
     S.settings.breathing = S.settings.breathing !== true;
     breathSw.setAttribute('aria-checked', String(S.settings.breathing));
     commit();
+  } });
+  const breathSel = h('select', { class: 'select', id: 'settingsBreathPattern' }, BREATH_PATTERN_ORDER.map(id => h('option', { value: id, selected: id === (S.settings.breathPattern || '5-5') ? true : null }, t('breath.pattern.' + id))));
+  breathSel.addEventListener('change', () => { S.settings.breathPattern = breathSel.value; commit({ silent: true }); });
+  const breathToneSw = h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(S.settings.breathTone === true), 'aria-label': t('practice.tone'), onclick: () => {
+    S.settings.breathTone = S.settings.breathTone !== true;
+    breathToneSw.setAttribute('aria-checked', String(S.settings.breathTone));
+    commit({ silent: true });
+    if (S.settings.breathTone && typeof Chime !== 'undefined' && Chime.cue) Chime.cue('step', true);
   } });
   return settingsBlock('settingsSessions',
     h('div', { class: 'setting' },
@@ -9697,8 +10743,14 @@ function settingsSessions() {
     h('div', { class: 'setting' },
       h('span', { class: 'setting-label' }, t('settings.ambience')), ambienceChips,
       h('span', { class: 'setting-label' }, t('settings.ambienceVolume')), ambienceVolume,
+      h('div', { class: 'row-2 ambience-mix-row' },
+        h('div', { class: 'field' }, h('label', { for: 'settingsAmbienceMix' }, t('ambience.mixLabel')), mixSel),
+        h('div', { class: 'field' }, h('label', { for: 'settingsAmbienceMixVol' }, t('ambience.mixVolume')), mixVol)),
       h('p', { class: 'note' }, t('settings.ambienceNote'))),
-    h('div', { class: 'setting-row' }, h('span', { class: 'setting-label' }, t('settings.breathing')), breathSw),
+    h('div', { class: 'setting' },
+      h('div', { class: 'setting-row' }, h('span', { class: 'setting-label' }, t('settings.breathing')), breathSw),
+      h('div', { class: 'field' }, h('label', { for: 'settingsBreathPattern' }, t('breath.patternTitle')), breathSel),
+      h('div', { class: 'setting-row' }, h('span', { class: 'setting-label' }, t('practice.tone')), breathToneSw)),
     vibrateSw ? h('div', { class: 'setting-row' }, h('span', { class: 'setting-label' }, t('settings.vibrate')), vibrateSw) : null);
 }
 // Série : repos par semaine, pause, masquage. Un changement ne redessine que cette section.
@@ -10200,13 +11252,99 @@ function buildingLevelText(key) {
 function openCityPersonalization() {
   openSheet(t('city.personalTitle'), body => {
     const name = h('input', { class: 'input', id: 'cityName', maxlength: '40', value: cityName(), required: true });
+    const islandNow = () => (S.personal && ISLANDS.includes(S.personal.island) ? S.personal.island : 'meadow');
+    const islandGroup = h('div', { class: 'island-picker', role: 'radiogroup', 'aria-label': t('island.title') });
+    const syncIslands = () => {
+      const cur = islandNow();
+      $$('button', islandGroup).forEach((b, i) => b.setAttribute('aria-checked', String(ISLANDS[i] === cur)));
+    };
+    for (const style of ISLANDS) {
+      islandGroup.append(h('button', { class: 'island-opt', type: 'button', role: 'radio', 'aria-checked': String(islandNow() === style), onclick: () => {
+        S.personal = { ...(S.personal || {}), island: style };
+        commit({ silent: true });
+        syncIslands();
+        City.relayout();
+      } }, h('span', { class: 'island-swatch island-' + style, 'aria-hidden': 'true' }), h('span', {}, t('island.' + style))));
+    }
     body.append(h('form', { class: 'add-form', onsubmit: e => { e.preventDefault(); const title = cleanName(name.value, 40); if (!title) { rejectBlank(name); return; } S.personal = { ...(S.personal || {}), name: title }; closeSheet(); commit(); toast(t('city.renamed')); } },
       h('div', { class: 'field' }, h('label', { for: 'cityName' }, t('city.nameLabel')), name), h('button', { class: 'btn btn-primary', type: 'submit' }, icon('check'), t('city.saveName'))),
+      h('hr', { class: 'divider' }), h('h3', { class: 'section-title' }, t('island.title')), islandGroup,
       h('hr', { class: 'divider' }), h('h3', { class: 'section-title' }, t('city.growsTitle')),
       h('p', {}, t('city.growsText')),
       h('p', { class: 'note' }, t('city.growsNote')),
+      S.city.tiles.length >= 2 ? h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: openTimelapseSheet }, icon('play'), t('timelapse.button')) : null,
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: exportCityImage }, icon('download'), t('city.saveImage')));
   });
+}
+// Chronologie de la ville : les tuiles de départ en étape 0, puis chaque bâtiment posé dans l'ordre de construction.
+function timelapseSteps(state = S) {
+  const sorted = [...state.city.tiles].sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (!sorted.length) return [];
+  const startCutoff = (state.createdAt || 0) + 60000;
+  const starter = sorted.filter(tile => (tile.at || 0) <= startCutoff);
+  const later = sorted.filter(tile => (tile.at || 0) > startCutoff);
+  if (starter.length && later.length) {
+    const steps = [{ tiles: starter, added: null, at: state.createdAt || starter[0].at }];
+    const acc = [...starter];
+    for (const tile of later) { acc.push(tile); steps.push({ tiles: [...acc], added: tile, at: tile.at }); }
+    return steps;
+  }
+  return sorted.map((tile, i) => ({ tiles: sorted.slice(0, i + 1), added: i === 0 ? null : tile, at: tile.at || state.createdAt }));
+}
+function openTimelapseSheet() {
+  const steps = timelapseSteps(), size = S.city.size, island = (S.personal && S.personal.island) || 'meadow';
+  if (!steps.length) return;
+  let timer = 0, rafId = 0, closed = false, playing = false, speed = 1, idx = 0;
+  const stopTimer = () => { if (timer) { clearInterval(timer); timer = 0; } playing = false; };
+  const cleanup = () => { closed = true; if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } stopTimer(); };
+  openSheet(t('timelapse.title'), body => {
+    const cv = h('canvas', { class: 'timelapse-canvas', 'aria-hidden': 'true' });
+    const caption = h('p', { class: 'timelapse-caption', 'aria-live': 'polite' });
+    const slider = h('input', { class: 'timelapse-range', type: 'range', min: '0', max: String(Math.max(0, steps.length - 1)), value: '0', 'aria-label': t('timelapse.title') });
+    const playBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' });
+    const speedBtn = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, t('timelapse.speed', { n: 1 }));
+    const replayBtn = h('button', { class: 'btn btn-secondary btn-sm', type: 'button' }, icon('reroll'), t('timelapse.replay'));
+    const syncPlay = () => {
+      playBtn.replaceChildren(icon(playing ? 'pause' : 'play'), playing ? t('timelapse.pause') : t('timelapse.play'));
+      speedBtn.textContent = frTypo(t('timelapse.speed', { n: speed }));
+    };
+    const render = i => {
+      if (closed || !cv.isConnected) return;
+      idx = clamp(i, 0, steps.length - 1);
+      slider.value = String(idx);
+      const step = steps[idx];
+      if (typeof City.renderTimelapse === 'function') City.renderTimelapse(cv, step.tiles, size, island, step.added ? step.added.id : null);
+      const when = validTs(step.at) ? step.at : S.createdAt;
+      const date = dayFmt('short').format(keyToUTC(dayOf(when)));
+      caption.textContent = frTypo(step.added
+        ? t('timelapse.stepLabel', { step: idx + 1, total: steps.length, item: itemName(step.added.item), date })
+        : t('timelapse.startLabel', { n: step.tiles.length, date }));
+    };
+    const startPlay = () => {
+      stopTimer();
+      if (closed || !cv.isConnected) return;
+      if (idx >= steps.length - 1) idx = 0;
+      playing = true;
+      render(idx);
+      syncPlay();
+      timer = setInterval(() => {
+        if (closed || !cv.isConnected || idx >= steps.length - 1) { stopTimer(); syncPlay(); return; }
+        render(idx + 1);
+      }, Math.round(780 / speed));
+    };
+    playBtn.onclick = () => { if (playing) { stopTimer(); syncPlay(); } else startPlay(); };
+    replayBtn.onclick = () => { idx = 0; if (reducedMotion()) { stopTimer(); render(0); syncPlay(); } else startPlay(); };
+    speedBtn.onclick = () => { speed = speed === 1 ? 2 : 1; if (playing) startPlay(); else syncPlay(); };
+    slider.oninput = () => { stopTimer(); syncPlay(); render(Number(slider.value)); };
+    body.append(cv, caption, slider, h('div', { class: 'timelapse-controls' }, playBtn, replayBtn, speedBtn));
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      if (closed || !cv.isConnected) return;
+      render(reducedMotion() ? steps.length - 1 : 0);
+      syncPlay();
+      if (!reducedMotion() && steps.length > 1) startPlay();
+    });
+  }, { keep: true, onClose: cleanup });
 }
 // Image de sa ville, au moins 1 200 pixels de large : son nom, sa ville (jamais celle d'une visite) sous le ciel du moment, puis un pied
 // de deux lignes, le temps pris pour soi et l'adresse de l'app.
@@ -10415,8 +11553,9 @@ function renderPwaStatus() {
 // fermée, elle peut garder un texte que la personne a laissé.
 function hasTypedText(inSheet = false) {
   const sheetCounts = inSheet && !$('#sheet').hidden;
+  const sessionHidden = $('#session') && $('#session').hidden;
   return $$('input:not([type]), input[type="text"], input[type="search"], textarea').some(field => {
-    if (field.readOnly || (field.closest('#sheet') && !sheetCounts)) return false;
+    if (field.readOnly || (field.closest('#sheet') && !sheetCounts) || (sessionHidden && field.closest('#session'))) return false;
     const value = field.value.trim();
     return value !== '' && value !== field.defaultValue.trim();
   });
@@ -10655,23 +11794,57 @@ function keepScreenOn() {
 
 /* Son de fin : préparé au moment du tap (sur iPhone, le son n'est permis qu'après un geste),
    joué quand le chrono arrive au bout, puis mis en veille jusqu'à la session suivante.
-   Chaque son : notes [départ s, fréquence Hz], harmoniques [multiple, volume], durée d'extinction s. */
+   Synthèse acoustique chaleureuse : filtre passe-bas doux, légers battements naturels et réverbération stéréo.
+   Chaque son : notes [départ s, fréquence Hz, panoramique], harmoniques [multiple, volume, dérive Hz, attaque s], extinction s. */
 const SOUNDS = {
-  chime: { notes: [[0, 784], [.38, 1047]], partials: [[1, .2], [2.76, .05], [5.4, .02]], decay: 1.9 },
-  bowl: { notes: [[0, 220]], partials: [[1, .26], [2.71, .07], [5.2, .025]], decay: 4 },
-  bells: { notes: [[0, 1319], [.16, 1568], [.32, 2093]], partials: [[1, .14], [3, .03]], decay: .6 },
+  chime: { notes: [[0, 523.25, -.25], [.22, 659.25, .2], [.44, 783.99, -.1], [.66, 1046.5, .15]],
+    partials: [[1, .14, 0, .018], [1, .07, 1.1, .024], [2, .05, .4, .016], [2.76, .028, 0, .012], [5.4, .009, 0, .008]], decay: 2.3, cutoff: 3600 },
+  bowl: { notes: [[0, 220, 0]],
+    partials: [[1, .16, -.75, .075], [1, .16, .75, .085], [2.71, .065, -1.1, .06], [2.71, .045, 1.1, .07], [5.18, .018, .6, .045]], decay: 4.5, cutoff: 2600 },
+  bells: { notes: [[0, 1046.5, -.3], [.16, 1318.51, .25], [.32, 1567.98, -.15], [.48, 2093, .2]],
+    partials: [[1, .11, 0, .012], [1, .05, 1.6, .015], [2.01, .035, 0, .01], [3, .016, 0, .008]], decay: 1.1, cutoff: 4800 },
 };
 const Chime = {
   ctx: null,
   idle: 0,
+  reverb: null,
+  reverbCtx: null,
+  // Réverbération stéréo chaleureuse par convolution (1,6 s, filtrée dans les aigus), construite une seule fois par contexte.
+  bus(c) {
+    if (!c) return null;
+    if (!c.createConvolver || !c.createBuffer || !c.sampleRate) return c.destination;
+    if (this.reverb && this.reverbCtx === c) return this.reverb;
+    try {
+      const rate = c.sampleRate, len = Math.floor(rate * 1.6), ir = c.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / len, env = Math.pow(1 - t, 2.7) * Math.min(1, i / (rate * .018));
+          const white = Math.random() * 2 - 1;
+          lp += (white - lp) * (.28 - .2 * t);   // aigus qui s'adoucissent dans la queue de réverbération
+          d[i] = lp * env;
+        }
+      }
+      const input = c.createGain(), dry = c.createGain(), wet = c.createGain(), conv = c.createConvolver();
+      dry.gain.value = .82;
+      wet.gain.value = .32;
+      conv.buffer = ir;
+      input.connect(dry); dry.connect(c.destination);
+      input.connect(conv); conv.connect(wet); wet.connect(c.destination);
+      this.reverb = input; this.reverbCtx = c;
+      return input;
+    } catch (e) { return c.destination; }
+  },
   // force : l'aperçu des Réglages joue même si le son de fin est coupé.
   unlock(force) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if ((!S.settings.sound && !force) || !AC) return;
     try {
       clearTimeout(this.idle);
-      if (!this.ctx) {
+      if (!this.ctx || this.ctx.state === 'closed') {
         this.ctx = new AC();
+        this.reverb = null; this.reverbCtx = null;
         // Son interrompu pendant une séance (appel, Siri, verrouillage) : dès que son état change, page visible, la relance est demandée.
         this.ctx.onstatechange = () => { if (document.visibilityState === 'visible' && typeof resumeSound === 'function') resumeSound(); };
       }
@@ -10687,38 +11860,54 @@ const Chime = {
   play() {
     try { if (S.settings.vibrate && typeof navigator.vibrate === 'function') navigator.vibrate([160, 90, 160]); } catch (e) { /* pas de vibreur */ }
     if (!S.settings.sound) return;
-    this.rest(this.sound() + 500);    // la veille attend la fin du son : le bol s'éteint en 4 s
+    this.rest(this.sound() + 900);    // laisse aussi s'éteindre la queue de réverbération
   },
   // Aperçu dans les Réglages, pendant le geste : le son choisi, sans vibration.
   preview() {
     this.unlock(true);
     this.sound();
-    this.rest(5000);
+    this.rest(5800);
   },
   sound() {
     const c = this.ctx, def = SOUNDS[S.settings.soundType] || SOUNDS.chime, gain = SOUND_GAIN[S.settings.soundVolume] || 1;
     if (!c) return 0;
     try {
       if (c.state !== 'running') c.resume().catch(() => {});
-      const t0 = c.currentTime + .05;
-      for (const [dt, f] of def.notes) {
-        for (const [k, vol] of def.partials) {
+      const t0 = c.currentTime + .05, out = this.bus(c);
+      for (const [dt, f, pan = 0] of def.notes) {
+        let dest = out;
+        if (c.createStereoPanner && pan) {
+          const p = c.createStereoPanner();
+          p.pan.value = pan;
+          p.connect(out);
+          dest = p;
+        }
+        if (c.createBiquadFilter && def.cutoff) {
+          const flt = c.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(def.cutoff, t0 + dt);
+          if (flt.frequency.linearRampToValueAtTime) flt.frequency.linearRampToValueAtTime(Math.max(500, def.cutoff * .32), t0 + dt + def.decay);
+          flt.connect(dest);
+          dest = flt;
+        }
+        for (const [k, vol, detune = 0, attack = .015] of def.partials) {
           const o = c.createOscillator(), g = c.createGain();
-          o.frequency.value = f * k;
+          o.frequency.value = f * k + detune;
+          const tail = def.decay / Math.pow(k, .38);
           g.gain.setValueAtTime(.0001, t0 + dt);
-          g.gain.exponentialRampToValueAtTime(vol * gain, t0 + dt + .012);
-          g.gain.exponentialRampToValueAtTime(.0001, t0 + dt + def.decay);
+          g.gain.exponentialRampToValueAtTime(Math.min(.45, vol * gain), t0 + dt + attack);
+          g.gain.exponentialRampToValueAtTime(.0001, t0 + dt + tail);
           o.connect(g);
-          g.connect(c.destination);
+          g.connect(dest);
           o.start(t0 + dt);
-          o.stop(t0 + dt + def.decay + .1);
+          o.stop(t0 + dt + tail + .1);
         }
       }
     } catch (e) { /* pas de son ici */ }
     // Durée du son, jusqu'à l'extinction de sa dernière note (ms).
     return Math.round((.15 + Math.max(...def.notes.map(([dt]) => dt)) + def.decay) * 1000);
   },
-  // Pose dans la ville : un « plop » doux, puis une note qui monte quand on enchaîne les poses (gamme pentatonique).
+  // Pose dans la ville : un « plop » boisé doux, puis une note de marimba qui monte quand on enchaîne (gamme pentatonique).
   placeStep: 0,
   placeAt: 0,
   place(kind = 'build') {
@@ -10734,26 +11923,86 @@ const Chime = {
     const c = this.ctx, gain = SOUND_GAIN[S.settings.soundVolume] || 1;
     if (!c) return;
     try {
-      const t0 = c.currentTime + .02;
-      const tone = (freq, start, dur, vol, endFreq) => {
+      const t0 = c.currentTime + .02, dest = this.bus(c);
+      const tone = (freq, start, dur, vol, endFreq, type = 'sine') => {
         const o = c.createOscillator(), g = c.createGain();
-        o.type = 'sine';
+        o.type = type;
         o.frequency.setValueAtTime(freq, t0 + start);
         if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + start + dur);
         g.gain.setValueAtTime(.0001, t0 + start);
-        g.gain.exponentialRampToValueAtTime(vol * gain, t0 + start + .012);
+        g.gain.exponentialRampToValueAtTime(Math.min(.4, vol * gain), t0 + start + .012);
         g.gain.exponentialRampToValueAtTime(.0001, t0 + start + dur);
         o.connect(g);
-        g.connect(c.destination);
+        g.connect(dest);
         o.start(t0 + start);
         o.stop(t0 + start + dur + .05);
       };
-      if (building || kind === 'move') tone(330, 0, .14, .22, 150);
-      if (building) tone(PENTATONIC[this.placeStep], .08, .5, .12);
-      if (kind === 'inaugurate') [2, 4, 6].forEach((n, i) => tone(PENTATONIC[n], i * .12, .7, .12));
-      if (kind === 'set') [5, 7].forEach((n, i) => tone(PENTATONIC[n], i * .1, .6, .1));
+      if (building || kind === 'move') tone(290, 0, .13, .18, 135, 'triangle');
+      if (building) { tone(PENTATONIC[this.placeStep], .06, .52, .11); tone(PENTATONIC[this.placeStep] * 2, .06, .18, .03); }
+      if (kind === 'inaugurate') [2, 4, 6, 7].forEach((n, i) => { tone(PENTATONIC[n], i * .12, .85, .1); tone(PENTATONIC[n] * 2, i * .12, .3, .025); });
+      if (kind === 'set') [5, 7].forEach((n, i) => { tone(PENTATONIC[n], i * .1, .65, .09); tone(PENTATONIC[n] * 2, i * .1, .22, .02); });
     } catch (e) { /* pas de son ici */ }
-    this.rest(3000);
+    this.rest(3500);
+  },
+  // Petits sons doux des interactions dans la ville (compagnon caressé, eau, feuillage, horloge, étoile filante).
+  toy(kind) {
+    if (!S.settings.sound) return;
+    this.unlock();
+    const c = this.ctx, gain = SOUND_GAIN[S.settings.soundVolume] || 1;
+    if (!c) return;
+    try {
+      const t0 = c.currentTime + .015, dest = this.bus(c);
+      const tone = (freq, start, dur, vol, endFreq, type = 'sine') => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t0 + start);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + start + dur);
+        g.gain.setValueAtTime(.0001, t0 + start);
+        g.gain.exponentialRampToValueAtTime(Math.min(.3, vol * gain), t0 + start + .012);
+        g.gain.exponentialRampToValueAtTime(.0001, t0 + start + dur);
+        o.connect(g); g.connect(dest);
+        o.start(t0 + start); o.stop(t0 + start + dur + .05);
+      };
+      if (kind === 'pet') { tone(523.25, 0, .18, .09, 659.25); tone(783.99, .1, .28, .08, 880); }
+      else if (kind === 'water') { tone(680, 0, .14, .09, 1280); tone(920, .09, .16, .05, 1480); }
+      else if (kind === 'clock') { tone(440, 0, 1.4, .12); tone(880, 0, .7, .04); tone(554.37, .35, 1.3, .1); }
+      else if (kind === 'star') { [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, i * .06, .45, .045)); }
+      else if (kind === 'leaf') { tone(420, 0, .12, .05, 310, 'triangle'); tone(620, .06, .16, .035, 480); }
+      else tone(587.33, 0, .25, .07, 659.25);
+    } catch (e) { /* pas de son ici */ }
+    this.rest(3200);
+  },
+  // Repère sonore très doux (respiration / étapes de méditation, yoga, yoga nidra) pour pratiquer les yeux fermés.
+  cue(phase, force) {
+    if (!force && !S.settings.breathTone) return;
+    if (force) this.unlock(true);
+    const c = this.ctx, gain = (SOUND_GAIN[S.settings.soundVolume] || 1) * .55;
+    if (!c) return;
+    const play = () => {
+      if (this.ctx !== c || c.state !== 'running') return;
+      try {
+        const t0 = c.currentTime + .015, dest = this.bus(c);
+        const soft = (f1, f2, dur, vol) => {
+          const o = c.createOscillator(), g = c.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f1, t0);
+          if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+          g.gain.setValueAtTime(.0001, t0);
+          g.gain.exponentialRampToValueAtTime(Math.min(.22, vol * gain), t0 + .06);
+          g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+          o.connect(g); g.connect(dest);
+          o.start(t0); o.stop(t0 + dur + .08);
+        };
+        if (phase === 'in') soft(392, 440, .65, .08);
+        else if (phase === 'in2') soft(440, 523.25, .38, .065);
+        else if (phase === 'out') soft(392, 293.66, .85, .08);
+        else if (phase === 'hold' || phase === 'rest') soft(523.25, 523.25, .42, .045);
+        else { soft(293.66, 293.66, 1.5, .1); soft(587.33, 587.33, .9, .035); }   // transition d'étape (micro-bol)
+      } catch (e) { /* pas de son ici */ }
+      if (force) this.rest(3400);
+    };
+    if (c.state === 'running') play();
+    else if (force && c.resume) c.resume().then(play, () => {});
   },
   // Hors session, le son est mis en veille (batterie) ; le prochain tap le réveille.
   rest(delay) {
@@ -10767,8 +12016,8 @@ async function beginSession(o) {
   const st = settledState();
   if (st === 'elsewhere' || st === 'resume') { toast(t('session.alreadyRunning')); checkActive(); return; }
   beginning = true;
-  // Encore dans le geste : plus tard, le son serait refusé. Une ambiance choisie ouvre le son même si le son de fin est coupé.
-  Chime.unlock(S.settings.ambience !== 'none');
+  // Encore dans le geste : plus tard, le son serait refusé. Une ambiance ou un repère sonore ouvre le son même si le son de fin est coupé.
+  Chime.unlock(S.settings.ambience !== 'none' || (S.settings.ambience2 && S.settings.ambience2 !== 'none') || S.settings.breathTone === true);
   try {
     const wake = o.mode === 'free' ? 'free' : await acquireWake();
     if (wake !== 'on' && wake !== 'free' && !wakeAcked()) { openWakeWarning(o, wake); return; }
@@ -10838,6 +12087,8 @@ function startSessionLocked(o, resume) {
       dev: Store.device, draw: o.draw || null, drawRerolls: o.drawRerolls || 0,
       routineRunId: o.routineRunId || '', routineStep: o.routineStep || 0,
       breathing: o.breathing,   // la respiration propre à cette séance (voir cleanActive) ; absente, le réglage de la personne décide
+      practice: o.practice || '',
+      breathPattern: o.breathPattern || '',
     });
   } else if (S.active) {
     S.active.owner = Store.tab;
@@ -10880,8 +12131,8 @@ function startSessionLocked(o, resume) {
   writeBeat();
   tick();
   if (typeof Ambience !== 'undefined' && run) Ambience.start();
-  // Séance reprise (une Activité libre rouverte) : le son ne s'ouvre qu'au toucher, et le son de fin doit être prêt, même sans ambiance.
-  if (resume && run && S.settings.sound && typeof armSoundGesture === 'function') armSoundGesture();
+  // Séance reprise (une Activité libre rouverte) : le son ne s'ouvre qu'au toucher, et le son de fin / repère doit être prêt, même sans ambiance.
+  if (resume && run && (S.settings.sound || S.settings.breathTone) && typeof armSoundGesture === 'function') armSoundGesture();
   return true;
 }
 function persistRun(force = false) {
@@ -10907,6 +12158,8 @@ function showRun(a) {
   $('#strictBtn').hidden = a.mode === 'free';   // bloquer le téléphone n'a de sens qu'en concentration
   if (typeof renderAmbienceButton === 'function') renderAmbienceButton();
   if (typeof renderSessionCompanion === 'function') renderSessionCompanion(a);
+  if (typeof resetPracticeGuide === 'function') resetPracticeGuide();
+  if (typeof updatePracticeGuide === 'function') updatePracticeGuide(a, run ? run.elapsed : 0, run ? run.totalMs : a.min * 60000);
   if ($('#abandonBtn') && $('#abandonBtn').resetTwoStep) $('#abandonBtn').resetTwoStep();
   $('#sessAlert').hidden = true;
   $('#ringFill').style.strokeDasharray = String(RING);
@@ -10930,6 +12183,7 @@ function renderTimer(force) {
   run.lastSec = sec;
   $('#timer').textContent = pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60);
   $('#ringFill').style.strokeDashoffset = String(RING * (1 - clamp(run.elapsed / run.totalMs, 0, 1)));
+  if (typeof updatePracticeGuide === 'function' && run.active && run.active.practice) updatePracticeGuide(run.active, run.elapsed, run.totalMs);
 }
 function present() {
   if (document.visibilityState === 'hidden') return false;
@@ -11036,7 +12290,9 @@ function endRun() {
   // fenêtre se ferme : restée ouverte sur l'écran de fin, un choix y relancerait des boucles que rien n'arrêterait.
   if (typeof Ambience !== 'undefined') Ambience.stop();
   if (typeof closeAmbienceSheet === 'function') closeAmbienceSheet();
+  if (typeof closeBreathPatternSheet === 'function') closeBreathPatternSheet();
   if (typeof stopSessionCompanion === 'function') { stopSessionCompanion(); stopBreathing(); }
+  if (typeof resetPracticeGuide === 'function') resetPracticeGuide();
   if ($('#abandonBtn') && $('#abandonBtn').resetTwoStep) $('#abandonBtn').resetTwoStep();
   Chime.rest(3000);
   run = null;
@@ -11158,6 +12414,7 @@ function abandon() { failSession('abandon', 0); }
 
 function closeSession() {
   $('#session').hidden = true;
+  if ($('#sessResult')) $('#sessResult').replaceChildren();
   updateInert();
   renderAll();
   const tab = $('.tab[aria-current="page"]');
@@ -11211,6 +12468,7 @@ function showSuccess(a, total, fresh, earned = [], challenges = [], companion = 
       ...challenges.map(ch => h('div', { class: 'res-unlock' }, h('span', { class: 'ach-badge', 'aria-hidden': 'true' }, icon('check')),
         h('span', {}, t('chal.done', { text: challengeText(ch), coins: fmt(GIFTS.challenge) })))),
       ...(S.settings.mood === false ? [] : [moodPicker(a.id)]),
+      typeof sessionNotePicker === 'function' ? sessionNotePicker(a.id) : null,
       h('div', { class: 'res-actions' },
         h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => { closeSession(); go('ville'); openShop(); } }, icon('build'), t('city.build')),
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { closeSession(); go('ville'); } }, t('result.backToCity')))].filter(Boolean));
@@ -11234,7 +12492,7 @@ function showFail(a, reason, awayMs, elapsed) {
       h('p', {}, why),
       h('p', { class: 'note' }, a.draw ? t('result.noCoinsDraw') : t('result.noCoins')),
       h('div', { class: 'res-actions' },
-        h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => { closeSession(); if (a.draw && S.draw.current && S.draw.current.id === a.draw.id) acceptDraw(); else beginSession({ name: a.name, cat: a.cat, min: a.min, mode: a.mode, source: a.source, sourceId: a.sourceId, routineRunId: a.routineRunId, routineStep: a.routineStep, breathing: a.breathing }); } }, icon('reroll'), t('result.restart')),
+        h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => { closeSession(); if (a.draw && S.draw.current && S.draw.current.id === a.draw.id) acceptDraw(); else beginSession({ name: a.name, cat: a.cat, min: a.min, mode: a.mode, source: a.source, sourceId: a.sourceId, routineRunId: a.routineRunId, routineStep: a.routineStep, breathing: a.breathing, practice: a.practice, breathPattern: a.breathPattern }); } }, icon('reroll'), t('result.restart')),
         h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { closeSession(); go('ville'); } }, t('result.backToCity')))].filter(Boolean));
   });
 }
@@ -11266,32 +12524,95 @@ async function requestWake(retry) {
 
 /* ---- 51-ambience.js ---- */
 /* =========================================================================
-   Ambiance : sons d'ambiance pendant les séances (pluie, vagues, feu de camp, vent, bruit doux), fabriqués par le navigateur à
-   partir de bruit filtré, sans fichier. Ils passent par le contexte audio du son de fin (Chime), ouvert pendant un geste.
+   Ambiance : sons d'ambiance stéréo pendant les séances (pluie, vagues, feu de camp, vent, bruit doux, ruisseau, grillons,
+   ou météo de la ville), fabriqués localement par le navigateur sans fichier, avec possibilité de mêler deux ambiances.
+   Ils passent par le contexte audio du son de fin (Chime), ouvert pendant un geste.
    ========================================================================= */
-// Bruit en boucle de quelques secondes : blanc, rose ou brun, avec de courts éclats mêlés (gouttes, crépitements). La fin se
-// fond dans le début : la boucle ne s'entend pas.
-function noiseBuffer(ctx, seconds, color, bursts = 0) {
-  const rate = ctx.sampleRate, n = Math.floor(rate * seconds), blend = Math.floor(rate * .25), raw = new Float32Array(n + blend);
-  let b0 = 0, b1 = 0, b2 = 0, last = 0;
-  for (let i = 0; i < raw.length; i++) {
-    const white = Math.random() * 2 - 1;
-    if (color === 'pink') {
-      b0 = .99765 * b0 + white * .099046; b1 = .963 * b1 + white * .2965164; b2 = .57 * b2 + white * 1.0526913;
-      raw[i] = (b0 + b1 + b2 + white * .1848) * .11;
-    } else if (color === 'brown') {
-      last = (last + .02 * white) / 1.02;
-      raw[i] = last * 3.5;
-    } else raw[i] = color === 'white' ? white : 0;
+// Tampon stéréo en boucle sans couture : fondu à puissance égale (sin/cos) pour le bruit continu, ou bouclage modulo direct pour les événements discrets.
+function stereoBuffer(ctx, seconds, fill, crossfade = true) {
+  const rate = ctx.sampleRate || 44100, n = Math.max(1, Math.floor(rate * seconds));
+  const blend = crossfade ? Math.min(Math.floor(n / 4), Math.floor(rate * .35)) : 0, total = n + blend;
+  const L = new Float32Array(total), R = new Float32Array(total);
+  fill(L, R, rate, n, blend);
+  const buffer = ctx.createBuffer(2, n, rate);
+  const outL = buffer.getChannelData(0), outR = buffer.getChannelData(1);
+  for (let i = 0; i < n; i++) {
+    if (i < blend) {
+      const a = Math.PI * .5 * (i / blend), s = Math.sin(a), c = Math.cos(a);   // puissance égale : s² + c² = 1
+      outL[i] = L[i] * s + L[n + i] * c;
+      outR[i] = R[i] * s + R[n + i] * c;
+    } else { outL[i] = L[i]; outR[i] = R[i]; }
   }
-  // Éclats : un bruit bref qui s'éteint vite, à des places tirées au hasard.
-  for (let k = 0; k < bursts * seconds; k++) {
-    const at = Math.floor(Math.random() * n), len = 30 + Math.floor(Math.random() * 160), amp = .3 + Math.random() * .7;
-    for (let j = 0; j < len && at + j < raw.length; j++) raw[at + j] += (Math.random() * 2 - 1) * amp * Math.exp(-6 * j / len);
-  }
-  const buffer = ctx.createBuffer(1, n, rate), data = buffer.getChannelData(0);
-  for (let i = 0; i < n; i++) data[i] = i < blend ? raw[i] * (i / blend) + raw[n + i] * (1 - i / blend) : raw[i];
   return buffer;
+}
+// Bruit stéréo décorrélé (rose, brun ou blanc) : deux canaux indépendants donnent une vraie largeur spatiale apaisante.
+function fillNoise(chan, color) {
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, last = 0;
+  for (let i = 0; i < chan.length; i++) {
+    const w = Math.random() * 2 - 1;
+    if (color === 'pink') {
+      b0 = .99886 * b0 + w * .0555179; b1 = .99332 * b1 + w * .0750759; b2 = .96900 * b2 + w * .1538520;
+      b3 = .86650 * b3 + w * .3104856; b4 = .55000 * b4 + w * .5329522; b5 = -.7616 * b5 - w * .0168980;
+      chan[i] = (b0 + b1 + b2 + b3 + b4 + b5 + w * .5362) * .065;
+    } else if (color === 'brown') {
+      last = (last + .022 * w) / 1.022;
+      chan[i] = last * 3.1;
+    } else if (color === 'white') chan[i] = w * .25;
+  }
+}
+// Gouttes d'eau résonantes (pluie ou ruisseau) : petites sinusoïdes amorties dont la hauteur monte légèrement comme une vraie bulle d'eau.
+function fillDroplets(L, R, rate, n, count, fLo, fHi, ampLo, ampHi, durLo, durHi, rise) {
+  for (let k = 0; k < count; k++) {
+    const at = Math.floor(Math.random() * n), f0 = fLo + Math.random() * (fHi - fLo);
+    const dur = Math.floor(rate * (durLo + Math.random() * (durHi - durLo))), amp = ampLo + Math.random() * (ampHi - ampLo);
+    const pan = Math.random(), gl = Math.cos(pan * Math.PI * .5) * amp, gr = Math.sin(pan * Math.PI * .5) * amp;
+    let phase = 0;
+    for (let j = 0; j < dur; j++) {
+      const q = j / dur, f = f0 * (1 + rise * q), env = Math.sin(Math.min(1, j / (rate * .002)) * Math.PI * .5) * Math.exp(-5.5 * q);
+      phase += 2 * Math.PI * f / rate;
+      const s = Math.sin(phase) * env, idx = (at + j) % n;
+      L[idx] += s * gl; R[idx] += s * gr;
+    }
+  }
+}
+// Crépitements de bois (feu de camp) : éclats secs boisés et fines étincelles répartis en stéréo.
+function fillCrackles(L, R, rate, n, count) {
+  for (let k = 0; k < count; k++) {
+    const at = Math.floor(Math.random() * n), woody = Math.random() < .35;
+    const dur = Math.floor(rate * (woody ? .009 + Math.random() * .014 : .002 + Math.random() * .005));
+    const amp = woody ? .24 + Math.random() * .26 : .12 + Math.random() * .22;
+    const f0 = woody ? 450 + Math.random() * 750 : 1800 + Math.random() * 2400;
+    const pan = Math.random(), gl = Math.cos(pan * Math.PI * .5) * amp, gr = Math.sin(pan * Math.PI * .5) * amp;
+    let phase = 0;
+    for (let j = 0; j < dur; j++) {
+      const q = j / dur, env = Math.exp(-(woody ? 6 : 9) * q);
+      phase += 2 * Math.PI * f0 / rate;
+      const s = (Math.sin(phase) * .65 + (Math.random() * 2 - 1) * .35) * env, idx = (at + j) % n;
+      L[idx] += s * gl; R[idx] += s * gr;
+    }
+  }
+}
+// Grillons d'été : trois voix lointaines en stéréo dont les périodes divisent exactement la boucle (zéro accroc au raccord).
+function fillCrickets(L, R, rate, n) {
+  const secs = n / rate;
+  const voices = [
+    { f: 3720, pan: .22, period: secs / 6, offset: .22, pulses: 4, amp: .065 },
+    { f: 4080, pan: .78, period: secs / 5, offset: .74, pulses: 3, amp: .055 },
+    { f: 3420, pan: .52, period: secs / 4, offset: 1.38, pulses: 4, amp: .042 },
+  ];
+  for (const v of voices) {
+    const gl = Math.cos(v.pan * Math.PI * .5) * v.amp, gr = Math.sin(v.pan * Math.PI * .5) * v.amp;
+    for (let start = v.offset; start < secs - .05; start += v.period) {
+      for (let p = 0; p < v.pulses; p++) {
+        const at = Math.floor((start + p * .055) * rate), dur = Math.floor(rate * .034);
+        for (let j = 0; j < dur; j++) {
+          const t = j / rate, env = Math.sin(Math.PI * j / dur), idx = (at + j) % n;
+          const s = (Math.sin(2 * Math.PI * v.f * t) * .78 + Math.sin(2 * Math.PI * (v.f * .5) * t) * .22) * env * env;
+          L[idx] += s * gl; R[idx] += s * gr;
+        }
+      }
+    }
+  }
 }
 // Garde-fou en fin de chaîne : le son passe tel quel jusqu'à 0,6, puis ses crêtes s'arrondissent sans jamais atteindre 0,9,
 // même au volume « fort » (le bruit est tiré au hasard : ses crêtes changent d'une boucle à l'autre).
@@ -11303,22 +12624,28 @@ const SOFT_LIMIT = (() => {
   }
   return curve;
 })();
-// Le graphe d'une ambiance, branché par l'appelant sur sa sortie : sources en boucle, filtres et lentes modulations, puis le
-// garde-fou. gain : le volume choisi (SOUND_GAIN). Rien pour « Aucune ».
-function buildAmbience(ctx, kind, gain = 1) {
-  if (!AMBIENCES.includes(kind) || kind === 'none') return null;
-  const out = ctx.createGain(), sources = [];
-  out.gain.value = gain;
-  const loop = (seconds, color, bursts) => {
+// « Météo de la ville » : choisit l'ambiance selon le temps et l'heure dans la ville.
+function resolveAmbienceKind(kind) {
+  if (kind !== 'weather') return kind;
+  const amb = typeof ambientAt === 'function' ? ambientAt() : null;
+  if (!amb) return 'rain';
+  if (amb.weather === 'rain') return 'rain';
+  if (amb.weather === 'snow' || amb.weather === 'clouds') return 'wind';
+  if (amb.weather === 'fog') return 'stream';
+  return amb.moment && amb.moment.name === 'night' ? 'crickets' : 'stream';
+}
+// Ajoute une ambiance sur le nœud de sortie donné, en ajoutant toutes ses sources à `sources`.
+function addAmbienceLayer(ctx, kind, out, sources) {
+  const loop = (seconds, fill, crossfade = true) => {
     const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer(ctx, seconds, color, bursts);
+    src.buffer = stereoBuffer(ctx, seconds, fill, crossfade);
     src.loop = true;
     sources.push(src);
     return src;
   };
+  const noiseLoop = (seconds, color) => loop(seconds, (L, R) => { fillNoise(L, color); fillNoise(R, color); }, true);
   const filter = (type, frequency, q = .7) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = frequency; f.Q.value = q; return f; };
   const level = value => { const g = ctx.createGain(); g.gain.value = value; return g; };
-  // Une lente oscillation (fréquence en Hz) ajoutée à un réglage : la vague qui monte, le vent qui tourne.
   const swell = (param, rate, depth) => {
     const lfo = ctx.createOscillator(), amount = level(depth);
     lfo.frequency.value = rate;
@@ -11326,85 +12653,134 @@ function buildAmbience(ctx, kind, gain = 1) {
     sources.push(lfo);
   };
   const chain = (...nodes) => { nodes.reduce((a, b) => { a.connect(b); return b; }); return nodes[nodes.length - 1]; };
+
   if (kind === 'rain') {
-    chain(loop(6, 'pink'), filter('highpass', 400), filter('lowpass', 8000), level(.5), out);
-    chain(loop(6, 'none', 70), filter('bandpass', 3200, .8), level(.18), out);
+    chain(noiseLoop(10, 'pink'), filter('highpass', 220, .6), filter('lowpass', 4200, .65), level(.68), out);
+    chain(loop(10, (L, R, rate, n) => fillDroplets(L, R, rate, n, 260, 850, 3200, .07, .2, .008, .024, .32), false),
+      filter('bandpass', 2100, .6), level(.95), out);
   } else if (kind === 'waves') {
-    const body = level(.35);
-    chain(loop(8, 'brown'), filter('lowpass', 700), body, out);
-    swell(body.gain, .1, .28);
+    const body = level(.36), foam = level(.18);
+    chain(noiseLoop(12, 'brown'), filter('lowpass', 440, .65), body, out);
+    swell(body.gain, .09, .18);
+    chain(noiseLoop(12, 'pink'), filter('bandpass', 1400, .6), foam, out);
+    swell(foam.gain, .09, .12);
   } else if (kind === 'fire') {
-    chain(loop(6, 'brown'), filter('lowpass', 500), level(.45), out);
-    chain(loop(6, 'none', 5), filter('highpass', 1500), level(.35), out);
+    const hearth = level(.42);
+    chain(noiseLoop(10, 'brown'), filter('highpass', 45, .7), filter('lowpass', 280, .7), hearth, out);
+    swell(hearth.gain, .22, .08);
+    chain(loop(10, (L, R, rate, n) => fillCrackles(L, R, rate, n, 65), false),
+      filter('highpass', 950, .7), filter('lowpass', 5200, .7), level(.46), out);
   } else if (kind === 'wind') {
-    const band = filter('bandpass', 520, .9), body = level(.6);
-    chain(loop(8, 'pink'), band, body, out);
-    swell(band.frequency, .06, 240);
-    swell(body.gain, .09, .25);
+    const bandA = filter('bandpass', 360, .95), bodyA = level(.78);
+    const bandB = filter('bandpass', 720, .9), bodyB = level(.45);
+    chain(noiseLoop(12, 'pink'), bandA, bodyA, out);
+    swell(bandA.frequency, .055, 160); swell(bodyA.gain, .08, .24);
+    chain(noiseLoop(12, 'pink'), bandB, bodyB, out);
+    swell(bandB.frequency, .04, 210); swell(bodyB.gain, .065, .18);
   } else if (kind === 'brown') {
-    chain(loop(6, 'brown'), filter('lowpass', 1000), level(.5), out);
+    chain(noiseLoop(10, 'brown'), filter('lowpass', 640, .65), level(.44), out);
+    chain(noiseLoop(10, 'pink'), filter('lowpass', 420, .7), level(.18), out);
+  } else if (kind === 'stream') {
+    const bed = level(.58);
+    chain(noiseLoop(10, 'pink'), filter('bandpass', 780, .55), bed, out);
+    swell(bed.gain, .16, .08);
+    chain(loop(10, (L, R, rate, n) => fillDroplets(L, R, rate, n, 320, 620, 2100, .06, .16, .014, .036, .48), false),
+      filter('bandpass', 1350, .6), level(.95), out);
+  } else if (kind === 'crickets') {
+    chain(noiseLoop(10, 'pink'), filter('lowpass', 460, .7), level(.38), out);
+    chain(loop(10, (L, R, rate, n) => fillCrickets(L, R, rate, n), false),
+      filter('lowpass', 4600, .7), level(1.05), out);
+  }
+}
+// Le graphe d'une ou deux ambiances superposées, branché sur le garde-fou SOFT_LIMIT. Rien pour « Aucune ».
+function buildAmbience(ctx, kind, gain = 1, mixKind = 'none', mixGain = .5) {
+  if (!AMBIENCES.includes(kind)) return null;
+  const primary = resolveAmbienceKind(kind);
+  const secondary = AMBIENCE_MIX.includes(mixKind) && mixKind !== 'none' && mixKind !== primary ? mixKind : 'none';
+  if (primary === 'none' && secondary === 'none') return null;
+  const master = ctx.createGain(), sources = [];
+  master.gain.value = 1;
+  if (primary !== 'none') {
+    const g1 = ctx.createGain();
+    g1.gain.value = gain;
+    addAmbienceLayer(ctx, primary, g1, sources);
+    g1.connect(master);
+  }
+  if (secondary !== 'none') {
+    const g2 = ctx.createGain();
+    g2.gain.value = mixGain * .6;
+    addAmbienceLayer(ctx, secondary, g2, sources);
+    g2.connect(master);
   }
   for (const src of sources) src.start();
   const limit = ctx.createWaveShaper();
   limit.curve = SOFT_LIMIT;
-  out.connect(limit);
+  master.connect(limit);
   return { output: limit, stop(when) { for (const src of sources) { try { src.stop(when); } catch (e) { /* déjà arrêtée */ } } } };
 }
 // L'ambiance qui joue : un graphe, son fondu, et son nom.
 const Ambience = {
-  kind: 'none', graph: null, fade: null, waiting: false, token: 0,
-  // Joue fn quand le son est ouvert : aussitôt s'il l'est, sinon dès que le navigateur l'a repris (le son se met en veille quelques
-  // secondes après chaque son). Une demande plus récente, ou un arrêt, annule celle qui attend. Sans contexte audio, rien.
+  kind: 'none', graph: null, fade: null, waiting: null, token: 0,
+  clearGesture() {
+    if (!this.waiting) return;
+    const { types, fn } = this.waiting;
+    this.waiting = null;
+    types.forEach(type => document.removeEventListener(type, fn, true));
+  },
   whenRunning(fn) {
     const c = Chime.ctx, token = ++this.token;
     if (!c) return false;
-    const go = () => { if (token === this.token && c.state === 'running') fn(); };
+    const go = () => { if (token === this.token && c.state === 'running') { this.clearGesture(); fn(); } };
     if (c.state === 'running') go(); else c.resume().then(go, () => {});
     return true;
   },
-  // Démarre l'ambiance choisie, en fondu d'entrée de 3 s ; rien pour « Aucune ». Sans son ouvert (après un rechargement, le
-  // navigateur attend un geste), elle démarre au premier toucher.
+  // Démarre l'ambiance choisie (et sa seconde couche éventuelle), en fondu d'entrée de 3 s.
   start(kind = S.settings.ambience) {
     this.stop();
-    if (kind === 'none') return;
-    if (!this.whenRunning(() => { if (this.wanted()) this.play(kind, 3); }) || Chime.ctx.state !== 'running') this.waitForGesture();
+    const mix = S.settings.ambience2 || 'none';
+    if (kind === 'none' && mix === 'none') return;
+    if (!this.whenRunning(() => { if (this.wanted()) this.play(kind, 3, mix); }) || Chime.ctx.state !== 'running') this.waitForGesture();
   },
-  // Une séance tourne ici, avec une ambiance choisie, et rien ne joue encore. Plus après son fondu de fin : le son de fin arrive seul.
-  wanted() { return typeof run !== 'undefined' && !!run && !run.ambienceFaded && !this.graph && S.settings.ambience !== 'none'; },
-  // Un doigt n'ouvre le son qu'à la fin du toucher (pointerup, click), pas dès pointerdown : chaque geste essaie, et l'écoute ne
-  // s'arrête qu'une fois l'ambiance lancée, ou plus voulue.
+  // Une séance tourne ici, avec au moins une ambiance choisie, et rien ne joue encore. Plus après son fondu de fin.
+  wanted() {
+    return typeof run !== 'undefined' && !!run && !run.ambienceFaded && !this.graph
+      && (S.settings.ambience !== 'none' || (S.settings.ambience2 && S.settings.ambience2 !== 'none'));
+  },
   waitForGesture() {
     if (this.waiting) return;
-    this.waiting = true;
     const types = ['pointerdown', 'pointerup', 'click', 'keydown'];
     const resume = () => {
       if (this.wanted()) {
         Chime.unlock(true);
-        this.whenRunning(() => { if (this.wanted()) this.play(S.settings.ambience, 1); });
-        if (this.wanted()) return;   // pas encore de son : le geste suivant réessaie
+        this.whenRunning(() => { if (this.wanted()) this.play(S.settings.ambience, 1, S.settings.ambience2 || 'none'); });
+        if (this.wanted()) return;
       }
-      types.forEach(type => document.removeEventListener(type, resume, true));
-      this.waiting = false;
+      this.clearGesture();
     };
+    this.waiting = { types, fn: resume };
     types.forEach(type => document.addEventListener(type, resume, true));
   },
-  play(kind, fadeIn) {
+  play(kind, fadeIn, mixKind = S.settings.ambience2 || 'none') {
     const c = Chime.ctx;
     if (!c || c.state !== 'running') return false;
+    this.clearGesture();
     let graph;
-    try { graph = buildAmbience(c, kind, SOUND_GAIN[S.settings.ambienceVolume] || 1); } catch (e) { graph = null; }
+    try {
+      graph = buildAmbience(c, kind, SOUND_GAIN[S.settings.ambienceVolume] || 1, mixKind, SOUND_GAIN[S.settings.ambience2Volume] || .5);
+    } catch (e) { graph = null; }
     if (!graph) return false;
     const fade = c.createGain(), t0 = c.currentTime;
     fade.gain.setValueAtTime(.0001, t0);
     fade.gain.exponentialRampToValueAtTime(1, t0 + Math.max(.05, fadeIn));
     graph.output.connect(fade);
     fade.connect(c.destination);
-    Object.assign(this, { kind, graph, fade });
+    Object.assign(this, { kind: kind === 'none' ? mixKind : kind, graph, fade });
     return true;
   },
   // S'éteint en douceur en « seconds », puis s'arrête.
   fadeOut(seconds) {
-    this.token++;   // une ambiance qui attendait le son n'a plus lieu d'être
+    this.token++;
+    this.clearGesture();
     const c = Chime.ctx, graph = this.graph, fade = this.fade;
     if (!graph) return;
     this.graph = null; this.fade = null; this.kind = 'none';
@@ -11415,26 +12791,27 @@ const Ambience = {
     }
     const t0 = c.currentTime, dur = Math.max(.05, seconds);
     try {
-      fade.gain.cancelScheduledValues(t0);
-      fade.gain.setValueAtTime(Math.max(.0001, fade.gain.value), t0);
+      const cur = Math.max(.0001, fade.gain.value);
+      if (fade.gain.cancelAndHoldAtTime) fade.gain.cancelAndHoldAtTime(t0);
+      else { fade.gain.cancelScheduledValues(t0); fade.gain.setValueAtTime(cur, t0); }
       fade.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
     } catch (e) { /* contexte fermé */ }
     graph.stop(t0 + dur + .05);
-    setTimeout(() => { try { if (fade.disconnect) fade.disconnect(); } catch (e) { /* contexte fermé */ } }, Math.round((dur + .12) * 1000));
+    setTimeout(() => { try { if (fade && fade.disconnect) fade.disconnect(); } catch (e) { /* contexte fermé */ } }, Math.round((dur + .12) * 1000));
   },
-  // Arrêt aussitôt (un fondu de 0,1 s, pour ne pas claquer).
   stop() { this.fadeOut(.1); },
-  // Une autre ambiance, en fondu croisé court.
-  switch(kind) {
+  switch(kind, mixKind = S.settings.ambience2 || 'none') {
     this.fadeOut(.3);
-    this.whenRunning(() => this.play(kind, 1));
+    if (kind === 'none' && mixKind === 'none') return;
+    this.whenRunning(() => this.play(kind, 1, mixKind));
   },
   // Aperçu dans les réglages, pendant le geste : 3 s, puis un fondu de sortie ; le son est ensuite remis en veille.
-  preview(kind) {
+  preview(kind, mixKind = S.settings.ambience2 || 'none') {
     Chime.unlock(true);
     this.stop();
+    if (kind === 'none' && mixKind === 'none') return;
     this.whenRunning(() => {
-      if (!this.play(kind, .3)) return;
+      if (!this.play(kind, .3, mixKind)) return;
       const graph = this.graph;
       setTimeout(() => { if (this.graph === graph && !(typeof run !== 'undefined' && run)) this.fadeOut(.8); }, 2500);
       Chime.rest(5000);
@@ -11444,7 +12821,7 @@ const Ambience = {
   async measure(kind, volume = 'normal') {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, rate = 44100;
     if (!OAC || kind === 'none') return { peak: 0, rms: 0 };
-    const off = new OAC(1, rate * 4, rate), graph = buildAmbience(off, kind, SOUND_GAIN[volume] || 1);
+    const off = new OAC(1, rate * 4, rate), graph = buildAmbience(off, kind, SOUND_GAIN[volume] || 1, 'none', 0);
     if (!graph) return { peak: 0, rms: 0 };
     graph.output.connect(off.destination);
     const data = (await off.startRendering()).getChannelData(0);
@@ -11455,17 +12832,12 @@ const Ambience = {
 };
 
 const sessionRunning = () => typeof run !== 'undefined' && !!run && !run.ended;
-// Le son d'une séance, interrompu (appel, Siri, verrouillage) : sa relance est demandée au retour au premier plan (60-boot.js), et quand
-// son état change, page visible (Chime.unlock). Sans geste, le navigateur peut la refuser, ou la garder en attente sans jamais répondre
-// (iOS, tant que dure l'interruption) : tant que le son n'est pas rouvert, le prochain toucher s'en charge.
 function resumeSound() {
   const c = Chime.ctx;
   if (!c || !sessionRunning() || c.state === 'running') return;
   try { c.resume().catch(armSoundGesture); } catch (e) { /* refusé : le toucher s'en charge */ }
   if (c.state !== 'running') armSoundGesture();
 }
-// Repli au toucher, une seule fois : au prochain geste (fin du toucher, clic ou touche ; un doigt n'ouvre pas le son dès pointerdown), le
-// son s'ouvre, puis l'ambiance repart si elle attend encore. Une séance finie entre-temps ne rouvre rien.
 let soundGestureArmed = false;
 function armSoundGesture() {
   if (soundGestureArmed) return;
@@ -11476,38 +12848,54 @@ function armSoundGesture() {
     soundGestureArmed = false;
     if (!sessionRunning()) return;
     Chime.unlock(true);
-    if (Ambience.wanted()) Ambience.whenRunning(() => { if (Ambience.wanted()) Ambience.play(S.settings.ambience, 1); });
+    if (Ambience.wanted()) Ambience.whenRunning(() => { if (Ambience.wanted()) Ambience.play(S.settings.ambience, 1, S.settings.ambience2 || 'none'); });
   };
   types.forEach(type => document.addEventListener(type, unlock, true));
 }
 
-// Bouton de l'écran de la séance : « Ambiance : Pluie ».
+// Bouton de l'écran de la séance : « Ambiance : Pluie » ou « Ambiance : Pluie + Feu de camp ».
 function renderAmbienceButton() {
   const btn = $('#ambienceBtn');
-  if (btn) btn.lastChild.textContent = frTypo(t('ambience.button', { name: t('ambience.' + S.settings.ambience) }));
+  if (!btn) return;
+  const a = S.settings.ambience, b = S.settings.ambience2 || 'none';
+  const label = a !== 'none' && b !== 'none' && a !== b
+    ? t('ambience.buttonMix', { a: t('ambience.' + a), b: t('ambience.' + b) })
+    : t('ambience.button', { name: t('ambience.' + (a !== 'none' ? a : b)) });
+  btn.lastChild.textContent = frTypo(label);
 }
-// La fenêtre « Ambiance » est ouverte : posé à son ouverture, retiré à sa fermeture (onClose).
 let ambienceSheetOpen = false;
-// Petite fenêtre de choix pendant la séance : le choix s'entend aussitôt et devient celui des prochaines séances. Hors séance, il est seulement
-// enregistré : seul l'aperçu des réglages fait entendre une ambiance là, et il s'arrête de lui-même.
 function openAmbienceSheet() {
   openSheet(t('ambience.title'), body => {
     const chips = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': t('ambience.title') });
-    for (const kind of AMBIENCES) chips.append(h('button', { class: 'chip', type: 'button', role: 'radio', 'aria-checked': String(S.settings.ambience === kind), onclick: () => {
-      S.settings.ambience = kind;
+    const apply = () => {
       commit({ silent: true });
-      $$('.chip', chips).forEach((b, i) => b.setAttribute('aria-checked', String(AMBIENCES[i] === kind)));
       if (typeof run !== 'undefined' && run) {
-        Chime.unlock(true);   // dans le geste : le son peut s'ouvrir
-        if (kind === 'none') Ambience.stop(); else Ambience.switch(kind);
+        Chime.unlock(true);
+        if (S.settings.ambience === 'none' && (!S.settings.ambience2 || S.settings.ambience2 === 'none')) Ambience.stop();
+        else Ambience.switch(S.settings.ambience, S.settings.ambience2 || 'none');
       }
       renderAmbienceButton();
+    };
+    for (const kind of AMBIENCES) chips.append(h('button', { class: 'chip', type: 'button', role: 'radio', 'aria-checked': String(S.settings.ambience === kind), onclick: () => {
+      S.settings.ambience = kind;
+      $$('.chip', chips).forEach((b, i) => b.setAttribute('aria-checked', String(AMBIENCES[i] === kind)));
+      apply();
     } }, t('ambience.' + kind)));
-    body.append(chips, h('p', { class: 'note' }, t('ambience.note')));
+    const mixSel = h('select', { class: 'select', id: 'ambienceMixSel' }, AMBIENCE_MIX.map(k => h('option', { value: k, selected: k === (S.settings.ambience2 || 'none') ? true : null }, t('ambience.' + k))));
+    const mixVol = h('select', { class: 'select', id: 'ambienceMixVol' }, Object.keys(SOUND_GAIN).map(v => h('option', { value: v, selected: v === (S.settings.ambience2Volume || 'soft') ? true : null },
+      t({ soft: 'settings.volumeSoft', normal: 'settings.volumeNormal', loud: 'settings.volumeLoud' }[v]))));
+    const syncMix = () => { mixVol.disabled = mixSel.value === 'none'; };
+    mixSel.addEventListener('change', () => { S.settings.ambience2 = mixSel.value; syncMix(); apply(); });
+    mixVol.addEventListener('change', () => { S.settings.ambience2Volume = mixVol.value; apply(); });
+    syncMix();
+    body.append(chips,
+      h('div', { class: 'row-2 ambience-mix-row' },
+        h('div', { class: 'field' }, h('label', { for: 'ambienceMixSel' }, t('ambience.mixLabel')), mixSel),
+        h('div', { class: 'field' }, h('label', { for: 'ambienceMixVol' }, t('ambience.mixVolume')), mixVol)),
+      h('p', { class: 'note' }, t('ambience.note')));
   }, { onClose: () => { ambienceSheetOpen = false; } });
   ambienceSheetOpen = true;
 }
-// Ferme la fenêtre « Ambiance » si c'est elle qui est ouverte : la séance est finie, et ses choix n'ont plus lieu d'être.
 function closeAmbienceSheet() {
   if (ambienceSheetOpen) closeSheet();
 }
@@ -11908,6 +13296,29 @@ function moodPicker(entryId) {
   }
   update();
   return box;
+}
+// Petit mot souvenir optionnel après une séance réussie : 1 ligne privée gardée dans le Journal et citée dans la Gazette.
+function sessionNotePicker(entryId) {
+  const entry = S.history.find(e => e.id === entryId && e.ok);
+  if (!entry) return null;
+  const input = h('input', { class: 'input', id: 'sessionNoteInput', type: 'text', maxlength: String(SESSION_NOTE_MAX), value: entry.note || '', placeholder: t('note.placeholder'), autocomplete: 'off' });
+  input.defaultValue = entry.note || '';
+  const status = h('span', { class: 'note session-note-status', 'aria-live': 'polite' }, entry.note ? t('note.saved') : '');
+  const save = (explicit = false) => {
+    const cleaned = cleanName(input.value, SESSION_NOTE_MAX);
+    if (!explicit && cleaned === (entry.note || '')) return;
+    if (!setSessionNote(entryId, cleaned)) return;
+    input.value = input.defaultValue = cleaned;
+    commit({ silent: true });
+    status.textContent = cleaned ? frTypo(t('note.saved')) : '';
+  };
+  input.addEventListener('blur', () => save(false));
+  input.addEventListener('change', () => save(false));
+  const form = h('form', { class: 'session-note', onsubmit: e => { e.preventDefault(); save(true); } },
+    h('label', { class: 'session-note-label', for: 'sessionNoteInput' }, t('note.label')),
+    h('div', { class: 'session-note-row' }, input, h('button', { class: 'btn btn-secondary btn-sm', type: 'submit' }, t('note.save'))),
+    status);
+  return form;
 }
 
 // La carte des moments difficiles, rangée par « Merci » pour 7 jours sur cet appareil.
@@ -12400,20 +13811,66 @@ function renderCompanionButton() {
 function openCompanionSheet() {
   const c = S.companion;
   if (!c) return;
+  let petRaf = 0, petTimer = 0;
+  const stopPet = () => { if (petRaf) { cancelAnimationFrame(petRaf); petRaf = 0; } if (petTimer) { clearTimeout(petTimer); petTimer = 0; } };
   openSheet(companionName(), body => {
     const big = h('canvas', { class: 'companion-big', 'aria-hidden': 'true' }), level = companionLevel(), next = companionNext();
     const together = fmtMin(Math.floor(c.minutes));
+    const petStatus = h('p', { class: 'companion-pet-status note', 'aria-live': 'polite' });
     const wardrobe = h('div', { class: 'companion-wardrobe', role: 'radiogroup', 'aria-label': t('companion.wardrobe') });
     const unlocked = ['', ...wearUnlocked(level)];
-    const paint = () => {
-      paintCompanion(big, { species: c.species, wear: c.wear, pose: 'idle' }, 132);
+    const paint = (pose = 'idle', time = 0) => {
+      paintCompanion(big, { species: c.species, wear: c.wear, pose }, 132, { t: time });
       $$('button', wardrobe).forEach(b => b.setAttribute('aria-checked', String(b.dataset.wear === c.wear)));
     };
+    const drawHearts = (cv, progress) => {
+      const ctx = cv.getContext('2d'), w = 132, d = cv.width / w || 1;
+      ctx.save();
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      const specs = [[-22, .0, 6], [24, .14, 5.2], [4, .28, 7]];
+      for (const [dx, delay, r] of specs) {
+        const q = clamp((progress - delay) / .7, 0, 1);
+        if (!q || q >= 1) continue;
+        const hx = w / 2 + dx + Math.sin(q * 5 + dx) * 5, hy = w * .44 - q * 38;
+        ctx.globalAlpha = q < .2 ? q / .2 : (1 - q) / .8;
+        ctx.fillStyle = '#eb7c99';
+        ctx.beginPath();
+        ctx.moveTo(hx, hy + r * .65);
+        ctx.bezierCurveTo(hx - r * 1.25, hy - r * .2, hx - r * .75, hy - r * 1.15, hx, hy - r * .35);
+        ctx.bezierCurveTo(hx + r * .75, hy - r * 1.15, hx + r * 1.25, hy - r * .2, hx, hy + r * .65);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+    const petNow = () => {
+      stopPet();
+      if (typeof Chime !== 'undefined' && typeof Chime.toy === 'function') Chime.toy('pet');
+      petStatus.textContent = frTypo(t('companion.petted', { name: companionName() }));
+      if (reducedMotion()) {
+        paint('cheer', 0);
+        drawHearts(big, .45);
+        petTimer = setTimeout(() => { petTimer = 0; paint('idle', 0); }, 1400);
+        return;
+      }
+      const start = performance.now();
+      const step = now => {
+        const q = clamp((now - start) / 1400, 0, 1);
+        paint('cheer', (now - start) / 1000);
+        drawHearts(big, q);
+        if (q < 1) petRaf = requestAnimationFrame(step);
+        else { petRaf = 0; paint('idle', 0); }
+      };
+      petRaf = requestAnimationFrame(step);
+    };
+    big.classList.add('companion-pettable');
+    big.addEventListener('click', petNow);
+    const petBtn = h('button', { class: 'btn btn-ghost btn-sm', type: 'button', 'aria-label': t('companion.petLabel', { name: companionName() }), onclick: petNow }, icon('sparkle'), t('companion.pet'));
     ['', ...COMPANION_WEAR].forEach((id, i) => {
       const cv = h('canvas', { 'aria-hidden': 'true' }), open = unlocked.includes(id);
       paintCompanion(cv, { species: c.species, wear: id, pose: 'idle' }, 52);   // en entier : le sac et la cape se voient
       wardrobe.append(h('button', { type: 'button', role: 'radio', 'data-wear': id, disabled: open ? null : true, onclick: () => {
         if (!wearCompanion(id)) return;
+        stopPet();
         commit();
         paint();
       } }, cv, h('span', {}, t(id ? 'companion.wear.' + id : 'companion.wearNone')),
@@ -12421,23 +13878,22 @@ function openCompanionSheet() {
     });
     paint();
     body.append(big,
+      h('div', { class: 'companion-pet-row' }, petBtn, petStatus),
       h('p', { class: 'companion-level' }, t('companion.levelLine', { species: t('companion.species.' + c.species), level })),
       h('p', { class: 'note' }, next ? t('companion.progress', { time: together, next: fmtMin(Math.ceil(next.left)), thing: t('companion.wearThing.' + next.wear) })
         : t('companion.progressMax', { time: together })),
       h('p', { class: 'companion-word' }, t('companion.quote', { word: companionWord() })),
       h('h3', { class: 'section-title' }, t('companion.wardrobe')), wardrobe,
       h('button', { class: 'btn btn-secondary btn-block', type: 'button', onclick: () => openCompanionChoice({ edit: true }) }, t('companion.edit')));
-  });
+  }, { onClose: stopPet });
 }
 
 
 /* ---- 58-companion-session.js ---- */
 /* =========================================================================
-   Compagnon (séance) : il fait l'activité avec toi dans l'anneau, puis se réjouit sur l'écran de fin.
+   Compagnon (séance) : il fait l'activité avec toi dans l'anneau, guide la respiration en Calme, puis se réjouit sur l'écran de fin.
    ========================================================================= */
 let sessCompanion = { timer: 0, shown: false, pose: '', animated: false };
-// Le compagnon dans l'anneau, sous le minuteur, dans le geste du domaine de la séance : une image toutes les 400 ms si la ville peut
-// s'animer, sinon une seule. Rien sans compagnon affiché.
 function renderSessionCompanion(a) {
   stopSessionCompanion();
   const cv = $('#sessCompanion'), c = S.companion, shown = !!c && S.settings.companionShown !== false;
@@ -12445,17 +13901,28 @@ function renderSessionCompanion(a) {
   cv.hidden = !shown;
   sessCompanion = { timer: 0, shown, pose: shown ? companionPose(a.cat) : '', animated: false };
   if (!shown) return;
-  const look = { species: c.species, wear: c.wear, pose: sessCompanion.pose }, paint = () => paintCompanion(cv, look, 112, { t: performance.now() / 1000 });
+  const paint = () => {
+    const cur = S.companion;
+    if (cur) paintCompanion(cv, { species: cur.species, wear: cur.wear, pose: sessCompanion.pose }, 112, { t: performance.now() / 1000 });
+  };
   paint();
   if (S.settings.ambient === false || reducedMotion()) return;
   sessCompanion.animated = true;
-  sessCompanion.timer = setInterval(() => { if (document.visibilityState === 'visible') paint(); }, 400);
+  sessCompanion.timer = setInterval(() => { if (document.visibilityState === 'visible' && !breath.active) paint(); }, 400);
 }
 function stopSessionCompanion() { clearInterval(sessCompanion.timer); sessCompanion.timer = 0; }
 function sessionCompanionState() { return { shown: sessCompanion.shown, pose: sessCompanion.pose, animated: sessCompanion.animated }; }
+function setSessionCompanionPose(pose) {
+  if (!sessCompanion.shown || !pose || pose === sessCompanion.pose) return;
+  sessCompanion.pose = pose;
+  const cv = $('#sessCompanion'), c = S.companion;
+  if (cv && !cv.hidden && c && !breath.active) {
+    paintCompanion(cv, { species: c.species, wear: c.wear, pose }, 112, { t: performance.now() / 1000 });
+  }
+}
 
 // Écran de fin d'une séance réussie : le compagnon qui se réjouit, le temps passé ensemble, le mot du jour à la première séance du
-// jour, et un niveau gagné (le plus haut, s'il y en a plusieurs) avec son accessoire et « Lui mettre ». Rien sans compagnon affiché.
+// jour, et un niveau gagné avec son accessoire et « Lui mettre ». Rien sans compagnon affiché.
 function companionResult(gain, firstToday) {
   const c = S.companion;
   if (!c || !gain || S.settings.companionShown === false) return null;
@@ -12476,7 +13943,6 @@ function companionResult(gain, firstToday) {
   }
   return h('div', { class: 'res-companion-block' }, cv, h('div', { class: 'res-companion-text' }, ...lines));
 }
-// Écran d'une séance interrompue : le compagnon, simplement assis, sans un mot de plus.
 function companionFail() {
   const c = S.companion;
   if (!c || S.settings.companionShown === false) return null;
@@ -12485,73 +13951,156 @@ function companionFail() {
   return cv;
 }
 
-// Respiration guidée, seulement dans les séances Calme : « Respirer avec Pompon » (ou « Respiration guidée » sans compagnon visible).
-// Allumée, elle alterne toutes les 5 s « Inspire » et « Expire » sous le minuteur ; le compagnon (ou un disque léger) grandit à
-// l'inspiration. Le choix revient aux séances Calme suivantes (le réglage de la personne), sauf pour une séance qui porte sa propre
-// respiration (`breathing` de la séance enregistrée : la première séance de l'accueil) : son bouton ne change que cette séance, jamais
-// le réglage, et le choix de la séance suit « Recommencer » et la reprise d'une séance libre (en Concentration, un rechargement interrompt la séance).
-let breath = { timer: 0, phase: '' };
-// Une séance qui porte sa propre respiration : un booléen, oui ou non (voir cleanActive).
+// Respiration guidée, seulement dans les séances Calme : quatre cadences (5-5 par défaut, 4-6, 4-4-4-4, 4-7-8).
+// Avec compagnon visible, il guide la respiration pas à pas (halo, poitrine, pattes qui s'élèvent et redescendent, léger souffle).
+let breath = { timer: 0, raf: 0, active: false, phase: '', start: 0, durMs: BREATH_MS, lastPaint: 0 };
 const hasOwnBreathing = a => !!a && typeof a.breathing === 'boolean';
-// La respiration de la séance : son propre choix s'il en porte un, sinon le réglage de la personne.
 const breathingOn = a => (hasOwnBreathing(a) ? a.breathing : S.settings.breathing === true);
+function breathPatternId(a = S.active) {
+  if (a && typeof a.breathPattern === 'string' && own(BREATH_PATTERNS, a.breathPattern)) return a.breathPattern;
+  return own(BREATH_PATTERNS, S.settings.breathPattern) ? S.settings.breathPattern : '5-5';
+}
+function breathHelpText(id = breathPatternId()) { return id === '5-5' ? t('breath.help') : t('breath.help.' + id); }
+function updateBreathPatternButton(show) {
+  const btn = $('#breathPatternBtn');
+  if (!btn) return;
+  btn.hidden = !show;
+  if (show) btn.lastChild.textContent = frTypo(t('breath.patternButton', { name: t('breath.pattern.' + breathPatternId()) }));
+}
 function renderBreathing(a) {
   stopBreathing();
-  const btn = $('#breathBtn');
+  const btn = $('#breathBtn'), help = $('#breathHelp'), pbtn = $('#breathPatternBtn');
   if (!btn) return;
   btn.hidden = a.cat !== 'calme';
-  if (btn.hidden) return;
+  if (btn.hidden) { updateBreathPatternButton(false); return; }
   const pet = !!S.companion && S.settings.companionShown !== false;
   btn.lastChild.textContent = frTypo(pet ? t('breath.with', { name: companionName() }) : t('breath.guided'));
+  if (help) help.textContent = frTypo(breathHelpText());
   const on = breathingOn(a);
   btn.setAttribute('aria-pressed', String(on));
-  // La séance enregistrée est relue au clic : l'état du moment, pas celui du dessin.
   btn.onclick = () => {
     const cur = S.active;
     if (hasOwnBreathing(cur)) setSessionBreathing(!cur.breathing);
     else setBreathing(!breathingOn(cur));
   };
+  if (pbtn) pbtn.onclick = () => openBreathPatternSheet();
   $('#breathDisc').hidden = pet;
+  updateBreathPatternButton(on);
   if (on) startBreathing();
 }
 function setBreathing(on) {
   S.settings.breathing = on;
   commit({ silent: true });
   $('#breathBtn').setAttribute('aria-pressed', String(on));
+  updateBreathPatternButton(on);
   if (on) startBreathing(); else stopBreathing();
 }
-// Le bouton d'une séance qui porte sa propre respiration : il change la séance enregistrée, pas le réglage de la personne.
 function setSessionBreathing(on) {
   if (!S.active) return;
   S.active.breathing = on;
   commit({ silent: true });
   $('#breathBtn').setAttribute('aria-pressed', String(on));
+  updateBreathPatternButton(on);
   if (on) startBreathing(); else stopBreathing();
+}
+function paintBreathCompanion(phase, p) {
+  const cv = $('#sessCompanion'), c = S.companion;
+  if (!cv || cv.hidden || !c || S.settings.companionShown === false) return;
+  const ease = .5 - .5 * Math.cos(Math.PI * clamp(p, 0, 1));
+  const level = phase === 'in' ? ease * (breathPatternId() === '2-1-6' ? .72 : 1)
+    : phase === 'in2' ? .72 + .28 * ease
+    : phase === 'hold' ? 1
+    : phase === 'out' ? 1 - ease : 0;
+  const drawPhase = phase === 'in2' ? 'in' : phase;
+  paintCompanion(cv, { species: c.species, wear: c.wear, pose: 'meditate', breath: { phase: drawPhase, p: clamp(p, 0, 1), level } }, 112, { t: performance.now() / 1000 });
 }
 function startBreathing() {
   stopBreathing();
-  const wrap = $('.ring-wrap'), word = $('#breathWord');
-  const step = phase => {
+  const wrap = $('.ring-wrap'), word = $('#breathWord'), cue = $('#breathCue'), patId = breathPatternId(), steps = BREATH_PATTERNS[patId] || BREATH_PATTERNS['5-5'];
+  if (!wrap || !word) return;
+  breath.active = true;
+  const smooth = S.settings.ambient !== false && !reducedMotion() && !!S.companion && S.settings.companionShown !== false;
+  const loopPaint = now => {
+    if (!breath.active) return;
+    if (document.visibilityState === 'visible' && now - breath.lastPaint >= 32) {
+      breath.lastPaint = now;
+      paintBreathCompanion(breath.phase, (now - breath.start) / breath.durMs);
+    }
+    breath.raf = requestAnimationFrame(loopPaint);
+  };
+  let idx = 0, turns = 0;
+  const step = () => {
+    if (!breath.active) return;
+    const [phase, sec] = steps[idx];
+    idx = (idx + 1) % steps.length;
     breath.phase = phase;
-    wrap.classList.toggle('inhale', phase === 'in');
-    wrap.classList.toggle('exhale', phase === 'out');
-    word.textContent = frTypo(t(phase === 'in' ? 'breath.in' : 'breath.out'));
-    word.classList.remove('fresh'); void word.offsetWidth; word.classList.add('fresh');   // le mot apparaît en fondu
+    breath.start = performance.now();
+    breath.durMs = sec * 1000;
+    wrap.style.setProperty('--breath-dur', sec + 's');
+    const expanded = phase === 'in' || phase === 'in2' || phase === 'hold';
+    wrap.classList.toggle('inhale', expanded);
+    wrap.classList.toggle('inhale-partial', phase === 'in' && patId === '2-1-6');
+    wrap.classList.toggle('exhale', !expanded);
+    wrap.classList.toggle('hold', phase === 'hold');
+    wrap.classList.toggle('rest', phase === 'rest');
+    word.textContent = frTypo(t('breath.' + phase));
+    word.classList.remove('fresh'); void word.offsetWidth; word.classList.add('fresh');
+    if (cue) { cue.textContent = frTypo(t('breath.sec', { n: sec })); cue.hidden = false; }
+    paintBreathCompanion(phase, smooth ? 0 : (expanded ? 1 : 0));
+    if (turns++ > 0 && S.settings.breathTone && typeof Chime !== 'undefined' && Chime.cue) Chime.cue(phase);
+    breath.timer = setTimeout(step, breath.durMs);
   };
   wrap.classList.add('breathing');
   word.hidden = false;
   $('#timerSub').hidden = true;
-  void wrap.offsetWidth;   // la taille de départ d'abord : l'inspiration grandit en douceur
-  step('in');
-  breath.timer = setInterval(() => step(breath.phase === 'in' ? 'out' : 'in'), BREATH_MS);
+  void wrap.offsetWidth;   // la taille de départ d'abord : la première inspiration grandit en douceur
+  step();
+  if (smooth && typeof requestAnimationFrame === 'function') breath.raf = requestAnimationFrame(loopPaint);
 }
 function stopBreathing() {
-  clearInterval(breath.timer);
-  breath = { timer: 0, phase: '' };
-  const wrap = $('.ring-wrap'), word = $('#breathWord'), sub = $('#timerSub');
-  if (wrap) wrap.classList.remove('breathing', 'inhale', 'exhale');
+  clearTimeout(breath.timer);
+  if (breath.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(breath.raf);
+  const wasActive = breath.active;
+  breath = { timer: 0, raf: 0, active: false, phase: '', start: 0, durMs: BREATH_MS, lastPaint: 0 };
+  const wrap = $('.ring-wrap'), word = $('#breathWord'), cue = $('#breathCue'), sub = $('#timerSub');
+  if (wrap) { wrap.classList.remove('breathing', 'inhale', 'inhale-partial', 'exhale', 'hold', 'rest'); wrap.style.removeProperty('--breath-dur'); }
   if (word) word.hidden = true;
+  if (cue) cue.hidden = true;
   if (sub) sub.hidden = false;
+  if (wasActive && S.companion && S.settings.companionShown !== false && $('#sessCompanion') && !$('#sessCompanion').hidden) {
+    paintCompanion($('#sessCompanion'), { species: S.companion.species, wear: S.companion.wear, pose: sessCompanion.pose || 'meditate' }, 112, { t: performance.now() / 1000 });
+  }
+}
+let breathPatternSheetOpen = false;
+function closeBreathPatternSheet() {
+  if (breathPatternSheetOpen) closeSheet();
+}
+function openBreathPatternSheet() {
+  openSheet(t('breath.patternTitle'), body => {
+    const group = h('div', { class: 'breath-patterns', role: 'radiogroup', 'aria-label': t('breath.patternTitle') });
+    for (const id of BREATH_PATTERN_ORDER) {
+      group.append(h('button', { class: 'breath-pattern-opt', type: 'button', role: 'radio', 'aria-checked': String(breathPatternId() === id), onclick: () => {
+        S.settings.breathPattern = id;
+        if (S.active && S.active.breathPattern) S.active.breathPattern = id;
+        commit({ silent: true });
+        $$('button', group).forEach((b, i) => b.setAttribute('aria-checked', String(BREATH_PATTERN_ORDER[i] === id)));
+        const help = $('#breathHelp');
+        if (help) help.textContent = frTypo(breathHelpText(id));
+        updateBreathPatternButton(true);
+        if (breath.active) startBreathing();
+        closeSheet();
+      } }, h('strong', {}, t('breath.pattern.' + id)), h('span', { class: 'note' }, t('breath.desc.' + id))));
+    }
+    const toneSw = h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(S.settings.breathTone === true), 'aria-label': t('practice.tone'), onclick: () => {
+      S.settings.breathTone = S.settings.breathTone !== true;
+      toneSw.setAttribute('aria-checked', String(S.settings.breathTone));
+      commit({ silent: true });
+      if (S.settings.breathTone && typeof Chime !== 'undefined' && Chime.cue) Chime.cue('in', true);
+    } });
+    body.append(h('p', { class: 'note' }, t('breath.patternNote')), group,
+      h('div', { class: 'setting-row' }, h('span', { class: 'setting-label' }, t('practice.tone')), toneSw));
+  }, { onClose: () => { breathPatternSheetOpen = false; } });
+  breathPatternSheetOpen = true;
 }
 
 
@@ -12769,6 +14318,141 @@ function bindFirstSteps() {
     else if (act === 'install') installApp();
     else if (act === 'hide') hideShelter();
   });
+}
+
+
+/* ---- 59-gazette.js ---- */
+/* =========================================================================
+   La Gazette de ta ville : journal local poétique, rédigé sur l'appareil.
+   ========================================================================= */
+function buildGazette(state = S, day = today()) {
+  const bornDay = dayOf(state.createdAt || Date.now());
+  const weeks = Math.max(1, Math.floor((keyToUTC(day) - keyToUTC(bornDay)) / (7 * 864e5)) + 1);
+  const stats = state.stats.effort || state.stats;
+  const daily = state.stats.dailyCats || {};
+  const gather = span => {
+    const from = shiftDay(day, -(span - 1));
+    const days = periodDays(from, day);
+    const minutes = days.reduce((sum, d) => sum + (stats.days[d] || 0), 0);
+    const activeDays = days.filter(d => (stats.days[d] || 0) >= 1).length;
+    const byCat = Object.fromEntries(CAT_ORDER.map(c => [c, days.reduce((s, d) => s + (obj(daily[d])[c] || 0), 0)]));
+    const cats = CAT_ORDER.filter(c => byCat[c] > 0);
+    const topCat = cats.length ? cats.reduce((b, c) => (byCat[c] > byCat[b] ? c : b)) : null;
+    const built = state.city.tiles.filter(tl => tl.at > (state.createdAt || 0) + 60000 && tsInPeriod(tl.at, from, day))
+      .sort((a, b) => b.at - a.at);
+    return { from, to: day, span, minutes, activeDays, topCat, built };
+  };
+  let period = gather(7);
+  if (!period.activeDays && !period.built.length) period = gather(30);
+  const rawName = state.personal && state.personal.name;
+  const name = rawName && !langs().some(lang => DICT[lang]['city.defaultName'] === rawName) ? rawName : t('city.defaultName');
+  const newest = period.built[0] || null;
+  const headline = newest
+    ? t('gazette.headline.built', { item: itemName(newest.item), city: name })
+    : period.topCat
+    ? t('gazette.headline.domain', { of: catOf(period.topCat), city: name })
+    : period.activeDays > 0
+    ? t('gazette.headline.gentle', { city: name })
+    : t('gazette.headline.calm', { city: name });
+
+  const stories = [];
+  if (period.activeDays > 0) {
+    const timeText = typeof fmtEffort === 'function' ? fmtEffort(period.minutes) : fmtMin(Math.floor(period.minutes));
+    stories.push({
+      tag: t('gazette.tag.life'),
+      text: period.topCat
+        ? t('gazette.story.practice', { time: timeText, n: period.activeDays, cat: catName(period.topCat) })
+        : t('gazette.story.practiceSolo', { time: timeText, n: period.activeDays }),
+    });
+  }
+  if (newest) {
+    stories.push({
+      tag: t('gazette.tag.town'),
+      text: period.built.length > 1
+        ? t('gazette.story.builtMany', { item: itemName(newest.item), n: period.built.length, total: state.city.tiles.length })
+        : t('gazette.story.builtOne', { item: itemName(newest.item), g: itemGender(newest.item) }),
+    });
+  } else if (state.city.tiles.length) {
+    stories.push({
+      tag: t('gazette.tag.town'),
+      text: t('gazette.story.townQuiet', { n: state.city.tiles.length, island: t('island.' + ((state.personal && state.personal.island) || 'meadow')) }),
+    });
+  }
+  if (state.companion && (!state.settings || state.settings.companionShown !== false)) {
+    const petName = state.companion.name || t('companion.suggest.' + state.companion.species);
+    const level = typeof companionLevel === 'function' ? companionLevel(state.companion) : 1;
+    stories.push({
+      tag: t('gazette.tag.companion'),
+      text: state.companion.wear
+        ? t('gazette.story.companionWear', { name: petName, level, thing: t('companion.wearThing.' + state.companion.wear) })
+        : t('gazette.story.companion', { name: petName, level }),
+    });
+  }
+  const recentVisit = Object.entries(state.visits || {}).sort((a, b) => (b[1].last || '').localeCompare(a[1].last || ''))[0];
+  const visitDef = recentVisit && inPeriod(recentVisit[1].last, period.from, day) ? VISITORS.find(v => v.id === recentVisit[0]) : null;
+  if (visitDef) {
+    stories.push({
+      tag: t('gazette.tag.harmony'),
+      text: t('gazette.story.visitor', { name: t('visitor.' + visitDef.id + '.name'), n: visitDef.plural ? 2 : 1 }),
+    });
+  } else if (typeof HARMONY !== 'undefined') {
+    const stars = HARMONY.filter(id => state.gifts && state.gifts['star:' + id]).length;
+    if (stars > 0) stories.push({ tag: t('gazette.tag.harmony'), text: t('gazette.story.harmony', { n: stars }) });
+  }
+  const noted = (state.history || []).find(e => e.ok && e.note);
+  if (noted) {
+    stories.push({
+      tag: t('gazette.tag.note'),
+      text: t('gazette.story.note', { note: noted.note, name: displayName(noted.name) }),
+    });
+  }
+  return {
+    issue: weeks,
+    date: dayFmt('long').format(keyToUTC(day)),
+    city: name,
+    headline,
+    stories,
+  };
+}
+
+function renderGazetteCard() {
+  if (!$('#view-journal')) return;
+  let card = $('#gazetteCard');
+  if (!card) {
+    card = h('section', { id: 'gazetteCard', class: 'card feature-card gazette-card', 'aria-labelledby': 'gazetteCardTitle' });
+    const anchor = $('#carnetCard') || $('#challengesCard') || $('#goalsCard') || $('#kpis');
+    anchor.after(card);
+  }
+  const g = buildGazette();
+  card.replaceChildren(
+    h('div', { class: 'feature-between' },
+      h('h3', { id: 'gazetteCardTitle' }, t('gazette.title')),
+      h('button', { class: 'btn btn-ghost btn-sm', type: 'button', 'data-focus-key': 'gazette:open', onclick: openGazetteSheet }, t('gazette.open'))),
+    h('p', { class: 'note gazette-issue' }, t('gazette.edition', { n: g.issue, date: g.date })),
+    h('p', { class: 'gazette-lead' }, g.headline));
+}
+
+function openGazetteSheet() {
+  const g = buildGazette();
+  openSheet(t('gazette.title'), body => {
+    const paper = h('article', { class: 'gazette-paper' },
+      h('header', { class: 'gazette-masthead' },
+        h('p', { class: 'gazette-kicker' }, t('gazette.edition', { n: g.issue, date: g.date })),
+        h('h3', { class: 'gazette-headline' }, g.headline)));
+    if (g.stories.length) {
+      const list = h('div', { class: 'gazette-stories' });
+      for (const s of g.stories) {
+        list.append(h('section', { class: 'gazette-story' },
+          h('span', { class: 'gazette-tag' }, s.tag),
+          h('p', {}, s.text)));
+      }
+      paper.append(list);
+    } else {
+      paper.append(h('p', { class: 'note' }, t('gazette.empty')));
+    }
+    paper.append(h('p', { class: 'note gazette-colophon' }, t('gazette.colophon')));
+    body.append(paper, h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: closeSheet }, t('common.close')));
+  }, { keep: true });
 }
 
 

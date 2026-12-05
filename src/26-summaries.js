@@ -88,6 +88,14 @@ function setMood(entryId, level) {
   if (level) entry.mood = level; else delete entry.mood;
   return true;
 }
+// Petit souvenir d'une ligne après une séance réussie (80 caractères max, ou vide pour le retirer). N'enregistre pas.
+function setSessionNote(entryId, text) {
+  const entry = S.history.find(e => e.id === entryId && e.ok);
+  if (!entry) return false;
+  const cleaned = cleanName(text, SESSION_NOTE_MAX);
+  if (cleaned) entry.note = cleaned; else delete entry.note;
+  return true;
+}
 // Ce qui te fait du bien, dès 5 humeurs notées : pour chaque domaine qui en a au moins 2 (dans l'ordre des domaines), les
 // séances suivies d'une bonne humeur (4 ou 5) ; en tête, la plus forte part, la première en cas d'égalité.
 function moodInsights() {
